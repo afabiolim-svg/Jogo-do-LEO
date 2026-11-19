@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Léo na Floresta 3D</title>
+<style>
+:root{color-scheme:dark;--tx:#fff}
+html,body{margin:0;height:100%;overflow:hidden;background:#10201a;font-family:system-ui,sans-serif;color:var(--tx);touch-action:none;user-select:none}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);padding:8px;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;font-size:10px;pointer-events:none}
+.b{background:#0007;border-radius:6px;padding:4px 6px}.b i{display:block;height:6px;margin-top:3px;background:#5cb85c;border-radius:3px}
+#inv{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 56px);font-size:13px;background:#0007;border-radius:6px;padding:4px 8px}
+#msg{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);text-align:center;font-size:14px;text-shadow:0 1px 3px #000;pointer-events:none}
+#fire{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);padding:14px 16px;border:0;border-radius:14px;background:#7c3aed;color:#fff;font-size:15px}
+#ov{position:fixed;inset:0;background:#000b;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#ov h1{margin:0 0 10px}#ov p{max-width:420px;line-height:1.5}
+#ov button{margin-top:14px;padding:12px 28px;border:0;border-radius:12px;background:#7c3aed;color:#fff;font-size:17px}
+#joy{position:fixed;left:30px;bottom:calc(env(safe-area-inset-bottom,0px) + 30px);width:90px;height:90px;border-radius:50%;background:#fff2;border:2px solid #fff5}
+#knob{position:absolute;left:30px;top:30px;width:30px;height:30px;border-radius:50%;background:#fff8}
+</style></head><body>
+<div id="hud"></div><div id="inv"></div><div id="msg"></div>
+<div id="joy"><div id="knob"></div></div>
+<style>.ab{position:fixed;right:14px;padding:12px 14px;border:0;border-radius:14px;background:#7c3aed;color:#fff;font-size:18px}#pn{position:fixed;right:76px;bottom:calc(env(safe-area-inset-bottom,0px) + 200px);display:none;flex-direction:column;gap:6px}#pn button{padding:10px 12px;border:0;border-radius:10px;background:#444;color:#fff;font-size:14px;text-align:left}</style>
+<button id="fire">🔥</button>
+<button class="ab" style="bottom:calc(env(safe-area-inset-bottom,0px) + 82px)" onpointerdown="pular()">🦘</button>
+<button class="ab" style="bottom:calc(env(safe-area-inset-bottom,0px) + 140px)" onpointerdown="atirar()">🏹</button>
+<button class="ab" style="bottom:calc(env(safe-area-inset-bottom,0px) + 198px)" onpointerdown="bater()">⚔️</button>
+<button class="ab" style="bottom:calc(env(safe-area-inset-bottom,0px) + 256px)" onclick="const p=document.getElementById('pn');p.style.display=p.style.display=='flex'?'none':'flex'">🛠️</button>
+<div id="pn"><button onclick="criar('machado')">🪓 Machado · 3🪵 1🌿</button><button onclick="criar('arco')">🏹 Arco · 2🪵 2🌿</button><button onclick="criar('flechas')">➶ 4 flechas · 1🪵</button></div>
+<div id="ov"><h1>🌲 Léo na Floresta 3D</h1>
+<p id="ovt">Léo soltou a mão do guia e se perdeu na mata. O mapa voou rio abaixo e a noite vem vindo.<br><br>Colete 🪵 lenha, 🍎 frutas e 💧 água, acenda fogueiras para não congelar e siga para o sul até o rio que leva à vila.<br><br><small>Mover: joystick ou WASD · 🔥 fogueira (F) · 🦘 pular (Espaço) · ⚔️ bater (E) · 🏹 atirar (Q) · 🛠️ criar machado, arco e flechas com 🪵 lenha e 🌿 cipó. Cuidado com os lobos 🐺!</small></p>
+<button id="go">Jogar</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.prepend(R.domElement);
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.1,200);
+function rs(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener("resize",rs);rs();
+const hemi=new THREE.HemisphereLight(0xffffff,0x335533,.8),sun=new THREE.DirectionalLight(0xfff0d0,.9);
+sun.position.set(20,40,10);sc.add(hemi,sun);
+const M=(c)=>new THREE.MeshLambertMaterial({color:c});
+const mesh=(g,c,x,y,z,p)=>{const m=new THREE.Mesh(g,M(c));m.position.set(x,y,z);(p||sc).add(m);return m};
+const ground=mesh(new THREE.PlaneGeometry(300,400),0x2f6b3a,0,0,-90);ground.rotation.x=-Math.PI/2;
+// rio
+const river=mesh(new THREE.PlaneGeometry(300,60),0x2d7fd6,0,.05,-250);river.rotation.x=-Math.PI/2;
+const vila=new THREE.PointLight(0xffcc66,2,60);vila.position.set(0,4,-225);sc.add(vila);
+mesh(new THREE.BoxGeometry(6,4,5),0xc08850,0,2,-225);
+// Léo
+const leo=new THREE.Group();sc.add(leo);
+const pele=0xf3bd86,pre=0x111111,roxo=0x6d28d9,verm=0xd62828;
+const mkPerna=x=>{const g=new THREE.Group();g.position.set(x,.95,0);leo.add(g);mesh(new THREE.BoxGeometry(.34,.55,.34),pele,0,-.5,0,g);mesh(new THREE.BoxGeometry(.4,.28,.6),pre,0,-.8,.08,g);mesh(new THREE.BoxGeometry(.44,.08,.64),0xffffff,0,-.94,.08,g);return g};
+const pernaE=mkPerna(-.27),pernaD=mkPerna(.27);
+const mkBraco=x=>{const g=new THREE.Group();g.position.set(x,1.95,0);leo.add(g);mesh(new THREE.BoxGeometry(.42,.36,.42),verm,0,-.1,0,g);mesh(new THREE.BoxGeometry(.3,.5,.3),pele,0,-.48,0,g);mesh(new THREE.SphereGeometry(.25,12,12),pele,0,-.82,.04,g);return g};
+const bracoE=mkBraco(-.76),bracoD=mkBraco(.76);
+mesh(new THREE.BoxGeometry(1.0,.55,.62),pre,0,.83,0,leo);
+mesh(new THREE.BoxGeometry(1.1,.95,.66),verm,0,1.6,0,leo);
+mesh(new THREE.CylinderGeometry(.2,.22,.3,10),pele,0,2.2,0,leo);
+mesh(new THREE.BoxGeometry(2.0,1.4,1.1),pre,0,2.9,-.12,leo);
+mesh(new THREE.BoxGeometry(1.9,1.35,1.25),pele,0,2.9,0,leo);
+[-1,1].forEach(s=>{const o=mesh(new THREE.SphereGeometry(.5,16,12),0xffffff,s*.5,2.95,.6,leo);o.scale.set(1,.85,.2);
+ const p=mesh(new THREE.SphereGeometry(.24,14,12),0x000000,s*.47,2.95,.68,leo);p.scale.z=.35;
+ mesh(new THREE.SphereGeometry(.07,8,8),0xffffff,s*.47-.07,3.05,.77,leo);
+ const n=mesh(new THREE.BoxGeometry(.05,.3,.04),0x000000,s*.07,2.55,.64,leo);n.rotation.z=-s*.5});
+mesh(new THREE.BoxGeometry(2.35,.22,1.5),roxo,0,3.62,0,leo);
+mesh(new THREE.BoxGeometry(1.7,.35,1.0),roxo,0,3.88,0,leo);
+const chap=mesh(new THREE.ConeGeometry(.75,.7,4),roxo,0,4.4,0,leo);chap.rotation.y=Math.PI/4;chap.scale.x=1.5;
+// árvores
+const arv=[];
+for(let i=0;i<260;i++){const x=(Math.random()-.5)*130,z=-Math.random()*230+10;
+ if(Math.abs(x)<5&&z>-12)continue;
+ const g=new THREE.Group();g.position.set(x,0,z);sc.add(g);
+ mesh(new THREE.CylinderGeometry(.3,.4,3,6),0x6b4a2b,0,1.5,0,g);
+ mesh(new THREE.ConeGeometry(1.8,5,7),0x1e5a2a,0,5,0,g);arv.push({x,z});}
+// itens
+const cyl=(r,h,c,x,y,z,p,rz)=>{const m=mesh(new THREE.CylinderGeometry(r,r,h,12),c,x,y,z,p);if(rz)m.rotation.z=Math.PI/2;return m};
+function mkItem(k){const g=new THREE.Group();
+ if(k=="lenha"){[[-.2,.17],[.2,.17],[0,.5]].forEach(([x,y])=>{cyl(.17,1.3,0x6b4423,x,y,0,g,1);cyl(.14,1.36,0xd9b382,x,y,0,g,1)})}
+ else if(k=="fruta"){const a=mesh(new THREE.SphereGeometry(.35,14,12),0xd62828,0,.35,0,g);a.scale.y=.9;cyl(.03,.2,0x4a2f1b,0,.72,0,g);const f=mesh(new THREE.SphereGeometry(.12,8,6),0x3a9d3a,.11,.76,0,g);f.scale.set(1.6,.3,.9)}
+ else if(k=="agua"){const b=cyl(.2,.8,0x9fd8ff,0,.4,0,g);b.material.transparent=true;b.material.opacity=.75;cyl(.205,.25,0xffffff,0,.4,0,g);cyl(.09,.12,0x1971c2,0,.88,0,g)}
+ else if(k=="cipo"){cyl(.05,1.2,0x3a8a2a,0,.3,0,g,1);const c2=cyl(.05,1,0x2f7a22,.1,.4,.1,g,1);c2.rotation.y=.8}
+ else if(k=="lata"){cyl(.22,.5,0xc0c4c8,0,.25,0,g);cyl(.225,.2,0xc92a2a,0,.25,0,g);cyl(.2,.03,0x888888,0,.52,0,g)}
+ else{mesh(new THREE.BoxGeometry(.8,.5,.55),0xf5f5f5,0,.25,0,g);mesh(new THREE.BoxGeometry(.5,.12,.02),0xd62828,0,.27,.28,g);mesh(new THREE.BoxGeometry(.12,.34,.02),0xd62828,0,.27,.28,g);mesh(new THREE.BoxGeometry(.3,.06,.06),0x333333,0,.53,0,g)}
+ g.scale.setScalar(1.4);g.rotation.y=Math.random()*6;g.position.set((Math.random()-.5)*60,0,-Math.random()*215-5);g.k=k;sc.add(g);return g}
+const itens=[];const ks=["lenha","lenha","cipo","fruta","agua","lata"];
+for(let i=0;i<160;i++)itens.push(mkItem(i%17==0?"kit":ks[i%6]));
+const fogs=[];
+// estado
+const S={h:80,w:80,t:80,e:80,hp:100,vy:0,axe:false,bow:false,flechas:0,swing:0,cd:0,inv:{lenha:0,fruta:0,agua:0,cipo:0},tm:0,on:false,end:false,p:new THREE.Vector3(0,0,5)};
+let msgT=0;function say(t){$("msg").textContent=t;msgT=3}
+// controles
+const K={};addEventListener("keydown",e=>{const k=e.key.toLowerCase();K[k]=1;if(k=="f")fogueira();if(k==" "){pular();e.preventDefault()}if(k=="e")bater();if(k=="q")atirar()});addEventListener("keyup",e=>K[e.key.toLowerCase()]=0);
+let jv={x:0,y:0},jid=null,jo={x:0,y:0};
+const joy=$("joy");
+joy.addEventListener("touchstart",e=>{const t=e.changedTouches[0];jid=t.identifier;jo={x:t.clientX,y:t.clientY};e.preventDefault()},{passive:false});
+addEventListener("touchmove",e=>{for(const t of e.changedTouches)if(t.identifier==jid){let dx=t.clientX-jo.x,dy=t.clientY-jo.y,d=Math.hypot(dx,dy),m=40;if(d>m){dx*=m/d;dy*=m/d}jv={x:dx/m,y:dy/m};$("knob").style.transform=`translate(${dx}px,${dy}px)`}},{passive:false});
+addEventListener("touchend",e=>{for(const t of e.changedTouches)if(t.identifier==jid){jid=null;jv={x:0,y:0};$("knob").style.transform=""}});
+function fogueira(){if(!S.on||S.end)return;
+ if(S.inv.lenha<3){say("Precisa de 3 lenhas.");return}
+ S.inv.lenha-=3;const g=new THREE.Group();g.position.set(S.p.x+1.5,0,S.p.z);sc.add(g);
+ mesh(new THREE.ConeGeometry(.5,1.2,6),0xff7a1a,0,.6,0,g);
+ const l=new THREE.PointLight(0xff8833,2,14);l.position.y=1.5;g.add(l);
+ fogs.push({x:g.position.x,z:g.position.z,t:90,g,l});say("🔥 Fogueira acesa! Fique perto para se aquecer.")}
+$("fire").onclick=fogueira;
+// armas
+const axeM=new THREE.Group();bracoD.add(axeM);cyl(.05,1.2,0x6b4423,0,-.4,.12,axeM);mesh(new THREE.BoxGeometry(.08,.35,.5),0xb0b5ba,0,.12,.3,axeM);
+const bowM=new THREE.Group();bowM.position.set(0,-.7,.3);bowM.rotation.y=-Math.PI/2;bracoE.add(bowM);
+const arc=mesh(new THREE.TorusGeometry(.5,.04,6,16,Math.PI),0x8b5a2b,0,0,0,bowM);arc.rotation.z=-Math.PI/2;cyl(.01,1,0xeeeeee,0,0,0,bowM);
+axeM.visible=false;bowM.visible=false;
+// lobos
+function mkLobo(x,z){const g=new THREE.Group(),c=0x777b80;
+ mesh(new THREE.BoxGeometry(.7,.7,1.5),c,0,.85,0,g);mesh(new THREE.BoxGeometry(.55,.5,.6),0x8a8e93,0,1.05,.95,g);mesh(new THREE.BoxGeometry(.25,.2,.3),0x222222,0,.95,1.3,g);
+ [-.18,.18].forEach(x=>mesh(new THREE.BoxGeometry(.12,.22,.1),c,x,1.4,.85,g));
+ [[-.25,-.5],[.25,-.5],[-.25,.5],[.25,.5]].forEach(([x,z])=>mesh(new THREE.BoxGeometry(.18,.6,.18),0x5a5e63,x,.3,z,g));
+ const r=mesh(new THREE.BoxGeometry(.15,.15,.7),c,0,1,-1,g);r.rotation.x=.5;
+ [-.13,.13].forEach(x=>mesh(new THREE.BoxGeometry(.08,.06,.04),0xff2222,x,1.15,1.26,g));
+ g.position.set(x,0,z);sc.add(g);return{g,hp:4,cd:0,ph:Math.random()*6}}
+const lobos=[];for(let i=0;i<12;i++)lobos.push(mkLobo((Math.random()-.5)*60,-(45+Math.random()*165)));
+const setas=[];
+function alvo(r){let b=null,bd=r;for(const o of lobos){if(o.hp<=0)continue;const d=Math.hypot(o.g.position.x-S.p.x,o.g.position.z-S.p.z);if(d<bd){bd=d;b=o}}return b}
+function hit(o,dmg){o.hp-=dmg;o.g.position.x+=Math.sin(leo.rotation.y)*.6;o.g.position.z+=Math.cos(leo.rotation.y)*.6;if(o.hp<=0){o.g.visible=false;S.h=Math.min(100,S.h+30);say("🥩 Lobo derrotado! Carne assada: fome em baixa.")}}
+function pular(){if(S.on&&S.p.y<=.01)S.vy=9}
+function bater(){if(!S.on||S.cd>0)return;S.cd=.45;S.swing=.25;const o=alvo(3);if(o){leo.rotation.y=Math.atan2(o.g.position.x-S.p.x,o.g.position.z-S.p.z);hit(o,S.axe?2:1);say(S.axe?"🪓 Machadada!":"👊 Soco!")}}
+function atirar(){if(!S.on||S.cd>0)return;if(!S.bow){say("Crie um arco primeiro (🛠️).");return}if(S.flechas<1){say("Sem flechas! Crie mais (🛠️).");return}
+ S.flechas--;S.cd=.6;const o=alvo(35);if(o)leo.rotation.y=Math.atan2(o.g.position.x-S.p.x,o.g.position.z-S.p.z);
+ const ry=leo.rotation.y,g=new THREE.Group();g.position.set(S.p.x,S.p.y+2,S.p.z);g.rotation.y=ry;sc.add(g);
+ mesh(new THREE.CylinderGeometry(.03,.03,1.1,6),0xd9b382,0,0,0,g).rotation.x=Math.PI/2;mesh(new THREE.ConeGeometry(.07,.2,6),0x888888,0,0,.6,g).rotation.x=Math.PI/2;
+ setas.push({g,vx:Math.sin(ry)*28,vz:Math.cos(ry)*28,t:1.4})}
+function criar(w){if(!S.on)return;const i=S.inv;
+ if(w=="machado"){if(S.axe)return say("Você já tem o machado.");if(i.lenha<3||i.cipo<1)return say("Machado: 3 lenhas + 1 cipó.");i.lenha-=3;i.cipo-=1;S.axe=true;say("🪓 Machado criado! Ataque forte.")}
+ if(w=="arco"){if(S.bow)return say("Você já tem o arco.");if(i.lenha<2||i.cipo<2)return say("Arco: 2 lenhas + 2 cipós.");i.lenha-=2;i.cipo-=2;S.bow=true;say("🏹 Arco criado! Agora faça flechas.")}
+ if(w=="flechas"){if(i.lenha<1)return say("Flechas: 1 lenha → 4 flechas.");i.lenha--;S.flechas+=4;say("➶ +4 flechas")}}
+$("go").onclick=()=>{$("ov").style.display="none";S.on=true;if(S.end)location.reload()};
+function fim(ok){S.end=true;S.on=false;$("ovt").innerHTML=ok?"O rio abre numa clareira e Léo vê as luzes da vila.<br><br>🏆 Ele conseguiu voltar para casa!":"Léo não aguentou a noite na floresta.<br><br>💀 Tente de novo!";
+ document.querySelector("#ov h1").textContent=ok?"Vitória!":"Fim de jogo";$("go").textContent="Jogar de novo";$("go").onclick=()=>location.reload();$("ov").style.display="flex"}
+function hud(){const b=[["🍗 Fome",S.h],["💧 Sede",S.w],["🌡️ Calor",S.t],["⚡ Energia",S.e],["❤️ Vida",S.hp]];
+ $("hud").innerHTML=b.map(([n,v])=>`<div class="b">${n}<i style="width:${v}%;background:${v<25?"#e03131":"#5cb85c"}"></i></div>`).join("");
+ $("inv").textContent=`🪵 ${S.inv.lenha}  🍎 ${S.inv.fruta}  💧 ${S.inv.agua}  🌿 ${S.inv.cipo}  ➶ ${S.flechas}  ${S.axe?"🪓":""}${S.bow?"🏹":""}`}
+// loop
+const clk=new THREE.Clock(),sky=new THREE.Color(),dia=new THREE.Color(0x87ceeb),noi=new THREE.Color(0x070b1a);
+let walk=0;
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05);
+ if(S.on){S.tm+=dt;
+  const ang=S.tm/70*Math.PI*2,luz=Math.max(0,Math.sin(ang)*.7+.35),noite=luz<.2;
+  let ix=(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0)+jv.x,iz=(K.s||K.arrowdown?1:0)-(K.w||K.arrowup?1:0)+jv.y;
+  const mag=Math.min(1,Math.hypot(ix,iz));
+  if(mag>.1){const sp=(S.e>15?6:3)*mag;const n=Math.hypot(ix,iz)||1;S.p.x+=ix/n*sp*dt;S.p.z+=iz/n*sp*dt;leo.rotation.y=Math.atan2(ix,iz);walk+=dt*10;
+   S.e-=dt*1.2}else S.e=Math.min(100,S.e+dt*3);
+  for(const a of arv){const dx=S.p.x-a.x,dz=S.p.z-a.z,d=Math.hypot(dx,dz);if(d<1.3){S.p.x=a.x+dx/d*1.3;S.p.z=a.z+dz/d*1.3}}
+  S.p.x=Math.max(-65,Math.min(65,S.p.x));S.p.z=Math.min(12,S.p.z);
+  pernaE.rotation.x=Math.sin(walk)*.6*(mag>.1);pernaD.rotation.x=-Math.sin(walk)*.6*(mag>.1);bracoE.rotation.x=-Math.sin(walk)*.5*(mag>.1);bracoD.rotation.x=Math.sin(walk)*.5*(mag>.1);
+  S.h-=dt*1.1;S.w-=dt*1.5;
+  let perto=false;for(const f of fogs){f.t-=dt;if(Math.hypot(S.p.x-f.x,S.p.z-f.z)<6)perto=true;f.l.intensity=f.t>0?2:0;f.g.visible=f.t>0;if(f.t<=0)f.x=1e9}
+  S.t=Math.max(0,Math.min(100,S.t+(perto?dt*8:-dt*(noite?3:.4))));
+  if(S.e<=0)S.h-=dt*2;
+  for(const m of itens){if(!m.visible)continue;if(Math.hypot(S.p.x-m.position.x,S.p.z-m.position.z)<1.5){m.visible=false;
+    if(m.k=="fruta"){S.h=Math.min(100,S.h+25);say("🍎 Fruta! Fome em baixa.")}
+    else if(m.k=="agua"){S.w=Math.min(100,S.w+30);say("💧 Água fresca!")}
+    else if(m.k=="lata"){S.h=Math.min(100,S.h+35);say("🥫 Feijão enlatado! Fome saciada.")}
+    else if(m.k=="kit"){S.e=Math.min(100,S.e+50);S.t=Math.min(100,S.t+10);S.hp=Math.min(100,S.hp+40);say("🧰 Kit de primeiros socorros! Energia recuperada.")}
+    else if(m.k=="cipo"){S.inv.cipo++;say("🌿 Cipó coletado")}
+    else{S.inv.lenha++;say("🪵 Lenha coletada")}}
+   m.rotation.y+=dt*1.2}
+  if(msgT>0){msgT-=dt;if(msgT<=0)$("msg").textContent=""}
+  S.vy-=26*dt;S.p.y+=S.vy*dt;if(S.p.y<=0){S.p.y=0;S.vy=0}
+  S.cd=Math.max(0,S.cd-dt);S.swing=Math.max(0,S.swing-dt);
+  if(S.h>50&&S.w>50&&S.hp<100)S.hp=Math.min(100,S.hp+dt*1.5);
+  axeM.visible=S.axe;bowM.visible=S.bow;
+  if(S.swing>0)bracoD.rotation.x=-2.2*Math.sin(S.swing/.25*Math.PI);
+  for(const o of lobos){if(o.hp<=0)continue;const dx=S.p.x-o.g.position.x,dz=S.p.z-o.g.position.z,d=Math.hypot(dx,dz)||1;
+   if(d<28){const sp=d>1.6?4.2:0;o.g.position.x+=dx/d*sp*dt;o.g.position.z+=dz/d*sp*dt;o.g.rotation.y=Math.atan2(dx,dz);o.g.position.y=Math.abs(Math.sin(S.tm*8+o.ph))*.12}
+   o.cd-=dt;if(d<1.9&&S.p.y<.8&&o.cd<=0){S.hp-=12;o.cd=1.1;say("🐺 O lobo mordeu o Léo! Pule para desviar.")}}
+  for(let i=setas.length-1;i>=0;i--){const a=setas[i];a.g.position.x+=a.vx*dt;a.g.position.z+=a.vz*dt;a.t-=dt;let ok=false;
+   for(const o of lobos){if(o.hp>0&&Math.hypot(o.g.position.x-a.g.position.x,o.g.position.z-a.g.position.z)<1.2){hit(o,2);ok=true;break}}
+   if(ok||a.t<=0){sc.remove(a.g);setas.splice(i,1)}}
+  if(S.h<=0||S.w<=0||S.t<=0||S.hp<=0)fim(false);
+  if(S.p.z<-222)fim(true);
+  sky.copy(noi).lerp(dia,Math.min(1,luz*1.6));sc.background=sky;sc.fog=new THREE.Fog(sky.getHex(),15,noite?45:90);
+  hemi.intensity=.15+luz;sun.intensity=luz;hud()}
+ leo.position.copy(S.p);cam.position.set(S.p.x,9,S.p.z+12);cam.lookAt(S.p.x,2,S.p.z-3);
+ R.render(sc,cam)}
+sc.background=dia;hud();loop();
+</script></body></html>
