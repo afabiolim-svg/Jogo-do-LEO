@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Léo: Fogueira e Cabana (Multijogador)</title>
+<style>
+:root{color-scheme:dark}
+html,body{margin:0;height:100%;overflow:hidden;background:#10201a;font-family:system-ui,sans-serif;color:#fff;touch-action:none;user-select:none}
+canvas{display:block;width:100%;height:100%}
+.p{position:fixed;background:#0007;border-radius:8px;padding:5px 8px;font-size:12px}
+#hud{left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:none;padding:0;pointer-events:none}
+.b{background:#0007;border-radius:6px;padding:4px 6px;font-size:11px}.b i{display:block;height:6px;margin-top:3px;border-radius:3px}
+#obj{left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 56px);font-size:13px;pointer-events:none}
+#inv{left:8px;top:calc(env(safe-area-inset-top,0px) + 106px);pointer-events:none}
+#msg{left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);text-align:center;background:none;font-size:15px;text-shadow:0 1px 3px #000;pointer-events:none}
+button{border:0;color:#fff;font-size:16px;background:#7c3aed;border-radius:12px;padding:12px 14px}
+.ab{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));font-size:20px}
+#act{position:fixed;left:24px;right:24px;bottom:calc(env(safe-area-inset-bottom,0px) + 130px);font-size:14px}
+#pn{position:fixed;left:24px;right:24px;bottom:calc(env(safe-area-inset-bottom,0px) + 130px);display:none;flex-direction:column;gap:6px}
+#pn button{background:#2f5d3a;font-size:14px;text-align:left}
+#chat{position:fixed;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 190px);max-width:46%;display:flex;flex-direction:column;gap:2px;pointer-events:none;font-size:13px;text-shadow:0 1px 3px #000;z-index:3}#chat div{background:#0007;border-radius:6px;padding:3px 7px;transition:opacity .6s;word-break:break-word}#cbar{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);display:none;gap:6px;z-index:6}#cbar input{flex:1;padding:10px;border-radius:10px;border:0;font-size:16px}
+#cr{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 190px);display:none;flex-direction:column;gap:6px;z-index:3}#cr button{background:#2f5d3a;font-size:14px;text-align:left}
+#joy{position:fixed;left:calc(24px + env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 24px);width:90px;height:90px;border-radius:50%;background:#fff2;border:2px solid #fff5}
+#knob{position:absolute;left:30px;top:30px;width:30px;height:30px;border-radius:50%;background:#fff8}
+#cp{position:fixed;right:calc(8px + env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);max-height:92%;overflow:auto;display:none;flex-direction:column;gap:8px;background:#000c;border-radius:12px;padding:12px;font-size:13px;z-index:5}#cp label{display:flex;justify-content:space-between;align-items:center;gap:12px}#cp input[type=color]{width:46px;height:30px;border:0;padding:0;background:none}#cp select{padding:6px;border-radius:8px;border:0}#cp button{padding:8px 12px;font-size:14px}
+@media (orientation:landscape) and (max-height:520px){#cp{font-size:12px;padding:8px;gap:4px}#cp input[type=color]{height:24px}}
+#ov{position:fixed;inset:0;background:#000b;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#ov p{max-width:440px;line-height:1.5}#ov button{margin-top:14px;padding:12px 28px;font-size:17px}
+@media (orientation:landscape) and (max-height:520px){
+#hud{left:calc(8px + env(safe-area-inset-left,0px));right:auto;grid-template-columns:repeat(3,112px);gap:4px;top:calc(env(safe-area-inset-top,0px) + 4px)}
+.b{font-size:10px;padding:3px 5px}
+#obj{left:calc(8px + env(safe-area-inset-left,0px));right:auto;max-width:42%;top:calc(env(safe-area-inset-top,0px) + 44px);font-size:11px}
+#inv{left:calc(8px + env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 88px);font-size:11px}
+#msg{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 4px);left:auto;right:calc(8px + env(safe-area-inset-right,0px));max-width:38%;text-align:right;font-size:13px}
+.ab{padding:8px 12px}
+#joy{width:100px;height:100px}#knob{left:35px;top:35px}
+#act{left:calc(140px + env(safe-area-inset-left,0px));right:160px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);font-size:13px;padding:10px}
+#pn{left:calc(140px + env(safe-area-inset-left,0px));right:auto;width:300px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
+#cr{bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}#chat{bottom:calc(env(safe-area-inset-bottom,0px) + 128px)}
+#pn button{padding:8px 12px;font-size:13px}
+#ov{padding:8px;overflow:auto}#ov h1{font-size:18px;margin:2px}#ov p{font-size:12px;max-width:88%;margin:4px}#ov button{margin-top:6px;padding:8px 22px}}
+</style></head><body>
+<div id="hud" class="p"></div><div id="obj" class="p"></div><div id="inv" class="p"></div><div id="msg" class="p"></div>
+<div id="joy"><div id="knob"></div></div>
+<button class="ab" style="bottom:calc(env(safe-area-inset-bottom,0px) + 24px)" onpointerdown="bater()">⚔️</button>
+<button class="ab" style="bottom:calc(env(safe-area-inset-bottom,0px) + 82px)" onpointerdown="atirar()">🏹</button>
+<button class="ab" style="bottom:calc(env(safe-area-inset-bottom,0px) + 140px)" onpointerdown="pular()">🦘</button>
+<button id="fs" class="ab" style="bottom:calc(env(safe-area-inset-bottom,0px) + 198px);display:none" onpointerdown="pescar()">🎣</button>
+<button class="ab" style="right:calc(78px + env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 24px)" onpointerdown="usar()">🍽️</button>
+<button class="ab" style="right:calc(78px + env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 82px)" onclick="alternaCr()">🛠️</button>
+<button class="ab" style="right:calc(78px + env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 140px)" onclick="abrirCp()">🎨</button>
+<button class="ab" style="right:calc(78px + env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 198px)" onclick="abrirChat()">💬</button>
+<div id="chat"></div><div id="cbar"><input id="cin" maxlength="120" placeholder="Digite e aperte Enter (Esc cancela)" autocomplete="off"><button id="cok">Enviar</button></div>
+<div id="cr"><button onclick="criarItem('arco')">🏹 Arco · 3🪵 2🌿</button><button onclick="criarItem('flechas')">➶ 5 flechas · 2🪵 1🪨</button><button onclick="criarItem('vara')">🎣 Vara de pescar · 2🪵 2🌿</button></div>
+<button id="act" onclick="acao()"></button>
+<div id="pn"><button onclick="guardar()">📦 Guardar suprimentos (+vida máxima)</button><button onclick="descansar()">🛏️ Descansar (vida cheia)</button><button id="up" onclick="melhorar()"></button><button id="bt" onclick="cabOuDormir()"></button></div>
+<div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4"></div>
+<div id="cp"><b>🎨 Personalizar Léo</b>
+<label>Nome<input id="c_name" maxlength="20" placeholder="Seu nome" style="width:120px;padding:6px;border-radius:8px;border:0"></label><label>Chapéu<input type="color" id="c_hat"></label><label>Camiseta<input type="color" id="c_shirt"></label><label>Bermuda<input type="color" id="c_shorts"></label><label>Pele<input type="color" id="c_skin"></label><label>Tênis<input type="color" id="c_shoes"></label>
+<label>Estilo<select id="c_style"><option value="barco">Barquinho</option><option value="cartola">Cartola</option><option value="bone">Boné</option><option value="nenhum">Sem chapéu</option></select></label>
+<hr style="width:100%;border:0;border-top:1px solid #fff3">
+<label>🖼️ Imagem<input type="file" id="c_img" accept="image/*" style="max-width:140px;font-size:11px"></label>
+<label>Remover fundo<input type="checkbox" id="c_bg" checked></label>
+<label>Tolerância<input type="range" id="c_tol" min="10" max="140" value="60" style="width:100px"></label>
+<label>Espelhar<input type="checkbox" id="c_flip"></label>
+<button id="c_noimg" style="background:#444">Voltar ao Léo</button>
+<div style="display:flex;gap:6px"><button id="cprst" style="background:#444">Restaurar</button><button id="cpok">Pronto</button></div></div>
+<div id="ov"><h1 id="ovh">🌲 Léo na Floresta</h1>
+<p id="ovt">Léo se perdeu na mata e a noite vem vindo.<br><br><b>Nível 1:</b> junte lenha e acenda uma fogueira.<br><b>Nível 2:</b> reúna lenha, cipó e pedra e construa uma cabana.<br><b>Nível 3:</b> só depois da cabana os lobos começam a chegar, e apenas à noite! Guarde suprimentos nela para ganhar mais vida e afie o machado para causar mais dano.<br><br><small>👥 Multijogador: todos no mesmo Wi-Fi abrem o mesmo endereço. 📱 No celular, jogue na horizontal. Mover: joystick ou WASD · Ação: F · Pular: Espaço · Atacar: E, Enter ou clique · Comer/beber: U</small></p>
+<input id="nm" placeholder="Seu nome" maxlength="20" style="margin-top:12px;padding:10px;border-radius:10px;border:0;font-size:16px;text-align:center"><br><button id="pers" style="background:#2f5d3a;margin-right:8px">🎨 Personalizar Léo</button><button id="go">Jogar</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.1,200);
+const rs=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener("resize",rs);rs();
+sc.background=new THREE.Color(0x3b4a6b);sc.fog=new THREE.Fog(0x3b4a6b,20,85);
+const hemi=new THREE.HemisphereLight(0xcfd8ff,0x335533,.9);sc.add(hemi);const DI=new THREE.Color(0x87ceeb),NO=new THREE.Color(0x0a1022);const sun=new THREE.DirectionalLight(0xffe2b0,.7);sun.position.set(20,40,10);sc.add(sun);
+const mesh=(g,c,x,y,z,p)=>{const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);(p||sc).add(m);return m};
+const B=(w,h,d,c,x,y,z,p)=>mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z,p);
+const cyl=(r,h,c,x,y,z,p,rz)=>{const m=mesh(new THREE.CylinderGeometry(r,r,h,10),c,x,y,z,p);if(rz)m.rotation.z=Math.PI/2;return m};
+const sph=(r,c,x,y,z,p)=>mesh(new THREE.SphereGeometry(r,12,10),c,x,y,z,p);
+const gr=mesh(new THREE.PlaneGeometry(400,400),0x2f6b3a,0,0,0);gr.rotation.x=-Math.PI/2;
+const areia=mesh(new THREE.PlaneGeometry(8,400),0xd9c48a,40,.02,0);areia.rotation.x=-Math.PI/2;const rio=mesh(new THREE.PlaneGeometry(60,400),0x2d7fd6,74,.04,0);rio.rotation.x=-Math.PI/2;
+let sd=12345;const rnd=()=>{sd|=0;sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+// Léo
+const leo=new THREE.Group();sc.add(leo);
+const PE=0xf3bd86,PR=0x111111,RX=0x6d28d9,VM=0xd62828;
+const perna=x=>{const g=new THREE.Group();g.position.set(x,.95,0);leo.add(g);B(.34,.55,.34,PE,0,-.5,0,g);B(.4,.28,.6,0x111113,0,-.8,.08,g);B(.44,.08,.64,0xffffff,0,-.94,.08,g);return g};
+const braco=x=>{const g=new THREE.Group();g.position.set(x,1.95,0);leo.add(g);B(.42,.36,.42,VM,0,-.1,0,g);B(.3,.5,.3,PE,0,-.48,0,g);sph(.25,PE,0,-.82,.04,g);return g};
+const pE=perna(-.27),pD=perna(.27),bE=braco(-.76),bD=braco(.76);
+B(1,.55,.62,0x111112,0,.83,0,leo);B(1.1,.95,.66,VM,0,1.6,0,leo);cyl(.2,.3,PE,0,2.2,0,leo);
+B(2,1.4,1.1,PR,0,2.9,-.12,leo);B(1.9,1.35,1.25,PE,0,2.9,0,leo);
+[-1,1].forEach(s=>{sph(.5,0xffffff,s*.5,2.95,.6,leo).scale.set(1,.85,.2);sph(.24,0,s*.47,2.95,.68,leo).scale.z=.35;sph(.07,0xffffff,s*.47-.07,3.05,.77,leo);B(.05,.3,.04,0,s*.07,2.55,.64,leo).rotation.z=-s*.5});
+B(2.35,.22,1.5,RX,0,3.62,0,leo).userData.hs="barco,cartola";B(1.7,.35,1,RX,0,3.88,0,leo).userData.hs="barco";const ch=mesh(new THREE.ConeGeometry(.75,.7,4),RX,0,4.4,0,leo);ch.rotation.y=Math.PI/4;ch.scale.x=1.5;ch.userData.hs="barco";cyl(.8,1.2,RX,0,4.2,0,leo).userData.hs="cartola";B(1.95,.35,1.3,RX,0,3.78,0,leo).userData.hs="bone";B(1.5,.1,.8,RX,0,3.68,.95,leo).userData.hs="bone";
+const axe=new THREE.Group();bD.add(axe);cyl(.05,1.2,0x6b4423,0,-.4,.12,axe);B(.08,.35,.5,0xb0b5ba,0,.12,.3,axe);axe.visible=false;
+// personalização do personagem
+const CP=["hat","shirt","shorts","skin","shoes"],LOOK0={hat:"#6d28d9",shirt:"#d62828",shorts:"#111111",skin:"#f3bd86",shoes:"#111111",style:"barco"};
+leo.traverse(c=>{if(c.material){const p={0xf3bd86:"skin",0xd62828:"shirt",0x6d28d9:"hat",0x111112:"shorts",0x111113:"shoes"}[c.material.color.getHex()];if(p)c.userData.part=p}});
+function applyLook(g,L){g.traverse(c=>{const u=c.userData;if(u.hs!==undefined&&!g.userData.avOn)c.visible=u.hs.split(",").includes(L.style);if(u.part&&c.material)c.material.color.set(L[u.part])})}
+function limpa(l){const o=Object.assign({},LOOK0);if(l&&typeof l=="object"){for(const k of CP)if(typeof l[k]=="string"&&/^#[0-9a-fA-F]{6}$/.test(l[k]))o[k]=l[k];if(["barco","cartola","bone","nenhum"].includes(l.style))o.style=l.style}return o}
+let LOOK=limpa(null);try{LOOK=limpa(JSON.parse(localStorage.getItem("leoLook")))}catch(x){}
+applyLook(leo,LOOK);
+function lookUI(){CP.forEach(k=>$("c_"+k).value=LOOK[k]);$("c_style").value=LOOK.style}
+function mudou(){applyLook(leo,LOOK);try{localStorage.setItem("leoLook",JSON.stringify(LOOK))}catch(x){}}
+CP.forEach(k=>{$("c_"+k).oninput=e=>{LOOK[k]=e.target.value;mudou()}});
+$("c_style").onchange=e=>{LOOK.style=e.target.value;mudou()};
+function abrirCp(){lookUI();$("c_name").value=NOME;$("ov").style.display="none";$("cp").style.display="flex"}
+$("cpok").onclick=()=>{$("cp").style.display="none";if(!S.on&&!S.end)$("ov").style.display="flex"};
+$("cprst").onclick=()=>{LOOK=limpa(null);lookUI();mudou()};
+const nome=v=>String(v||"Jogador").replace(/[\u0000-\u001f]/g,"").replace(/\s+/g," ").trim().slice(0,20)||"Jogador";
+function tag(txt){const c=document.createElement("canvas");c.width=256;c.height=64;const x=c.getContext("2d");let fs=36;x.font="bold "+fs+"px sans-serif";while(x.measureText(txt).width>236&&fs>14){fs-=2;x.font="bold "+fs+"px sans-serif"}x.textAlign="center";x.strokeStyle="#000";x.lineWidth=6;x.fillStyle="#fff";x.strokeText(txt,128,44);x.fillText(txt,128,44);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(4,1,1);s.position.y=5.6;s.layers.enable(1);return s}
+let NOME="Jogador";try{NOME=nome(localStorage.getItem("leoNome"))}catch(x){}
+let myTag=tag(NOME);leo.add(myTag);leo.traverse(o=>o.layers.enable(1));hemi.layers.enable(1);sun.layers.enable(1);
+function aplicaNome(v){NOME=nome(v);try{localStorage.setItem("leoNome",NOME)}catch(x){}leo.remove(myTag);myTag=tag(NOME);leo.add(myTag)}
+let nt=0;$("c_name").oninput=e=>{clearTimeout(nt);const v=e.target.value;nt=setTimeout(()=>aplicaNome(v),250)};
+$("c_name").onchange=e=>{aplicaNome(e.target.value);e.target.value=NOME};
+// personagem a partir de uma imagem
+const SP=new WeakMap(),AV={src:null,url:null};
+function procImg(img,tol,rm,fl,M){const k=Math.min(1,M/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*k)),h=Math.max(1,Math.round(img.height*k));
+ const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");if(fl){x.translate(w,0);x.scale(-1,1)}x.drawImage(img,0,0,w,h);
+ const cs=[[0,0],[w-1,0],[0,h-1],[w-1,h-1]];
+ if(rm){const d=x.getImageData(0,0,w,h),a=d.data;let tr=0;for(const [px,py] of cs)if(a[(py*w+px)*4+3]<200)tr++;
+  if(tr<2){for(const [px,py] of cs){const seen=new Uint8Array(w*h),q=new Int32Array(w*h),o=(py*w+px)*4,r0=a[o],g0=a[o+1],b0=a[o+2];let qs=0,qe=0;seen[py*w+px]=1;q[qe++]=py*w+px;
+    while(qs<qe){const p=q[qs++],ix=p%w,iy=(p/w)|0,o2=p*4,dr=a[o2]-r0,dg=a[o2+1]-g0,db=a[o2+2]-b0;if(Math.sqrt(dr*dr+dg*dg+db*db)>tol)continue;a[o2+3]=0;
+     if(ix>0&&!seen[p-1]){seen[p-1]=1;q[qe++]=p-1}if(ix<w-1&&!seen[p+1]){seen[p+1]=1;q[qe++]=p+1}if(iy>0&&!seen[p-w]){seen[p-w]=1;q[qe++]=p-w}if(iy<h-1&&!seen[p+w]){seen[p+w]=1;q[qe++]=p+w}}}
+   x.putImageData(d,0,0)}}
+ const d2=x.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1;
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(d2[(j*w+i)*4+3]>20){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}
+ if(x1<0)return c;const cw=x1-x0+1,ch=y1-y0+1,o=document.createElement("canvas");o.width=cw;o.height=ch;o.getContext("2d").drawImage(c,x0,y0,cw,ch,0,0,cw,ch);return o}
+function setAvatar(g,cv){g.children.filter(c=>c.userData.av).forEach(c=>{g.remove(c);if(c.material){if(c.material.map)c.material.map.dispose();c.material.dispose()}});SP.delete(g);
+ g.children.filter(c=>!c.isSprite&&!c.userData.av).forEach(c=>c.visible=!cv);g.userData.avOn=!!cv;g.userData.l=undefined;if(!cv)return;
+ const h=4.6,sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv)}));sp.scale.set(Math.min(h*cv.width/cv.height,7),h,1);sp.center.set(.5,0);sp.userData.av=true;g.add(sp);
+ const sh=new THREE.Mesh(new THREE.CircleGeometry(1.3,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;sh.userData.av=true;g.add(sh);
+ if(g===leo){sp.layers.enable(1);sh.layers.enable(1)}SP.set(g,{sp,sh})}
+function animAv(g,mv,wk,dorm,fx){const o=SP.get(g);if(!o)return;o.sp.scale.x=Math.abs(o.sp.scale.x)*(fx<0?-1:1);o.sp.position.y=dorm?0:Math.abs(Math.sin(wk))*.35*(mv?1:0);o.sp.material.rotation=dorm?Math.PI/2:Math.sin(wk)*.08*(mv?1:0);o.sh.visible=!dorm}
+function tintAv(g,t){const o=SP.get(g);if(o)o.sp.material.color.setScalar(t)}
+function loadAv(url,cb){const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;c.getContext("2d").drawImage(im,0,0);cb(c)};im.src=url}
+function usarAv(c,env){setAvatar(leo,c);if(!c)applyLook(leo,LOOK);
+ try{if(c){AV.url=c.toDataURL("image/png");localStorage.setItem("leoAv",AV.url)}else{AV.url=null;localStorage.removeItem("leoAv")}}catch(x){}
+ if(env&&typeof send=="function")send({t:"av",img:AV.url})}
+function refazAv(env){if(!AV.src)return;const a=[+$("c_tol").value,$("c_bg").checked,$("c_flip").checked];let c=procImg(AV.src,a[0],a[1],a[2],192);if(c.toDataURL("image/png").length>200000)c=procImg(AV.src,a[0],a[1],a[2],128);usarAv(c,env)}
+$("c_img").onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{AV.src=im;refazAv(true);say("🖼️ Imagem aplicada! Ajuste a tolerância se o fundo não saiu.")};im.onerror=()=>say("Não consegui abrir essa imagem.");im.src=fr.result};fr.readAsDataURL(f)};
+let at=0;[$("c_bg"),$("c_flip")].forEach(el=>{el.onchange=()=>refazAv(true)});
+$("c_tol").oninput=()=>{clearTimeout(at);at=setTimeout(()=>refazAv(false),120)};$("c_tol").onchange=()=>refazAv(true);
+$("c_noimg").onclick=()=>{AV.src=null;$("c_img").value="";usarAv(null,true)};
+try{const u=localStorage.getItem("leoAv");if(u&&u.indexOf("data:image/png;base64,")===0)loadAv(u,c=>{AV.url=u;setAvatar(leo,c)})}catch(x){}
+$("pers").onclick=abrirCp;$("nm").value=(NOME=="Jogador"?"":NOME);
+// árvores
+const arv=[];for(let i=0;i<220;i++){const x=-88+rnd()*124,z=(rnd()-.5)*180;if(Math.hypot(x,z)<12)continue;const g=new THREE.Group();g.position.set(x,0,z);sc.add(g);cyl(.35,3,0x6b4a2b,0,1.5,0,g);mesh(new THREE.ConeGeometry(1.8,5,7),0x1e5a2a,0,5,0,g);arv.push({x,z})}
+// itens
+function mk(k){const g=new THREE.Group();
+ if(k=="lenha")[[-.2,.17],[.2,.17],[0,.5]].forEach(([x,y])=>{cyl(.17,1.3,0x6b4423,x,y,0,g,1);cyl(.14,1.36,0xd9b382,x,y,0,g,1)});
+ else if(k=="cipo"){cyl(.05,1.2,0x3a8a2a,0,.3,0,g,1);cyl(.05,1,0x2f7a22,.1,.4,.1,g,1).rotation.y=.8}
+ else if(k=="pedra"){sph(.4,0x8a8e93,0,.25,0,g).scale.y=.65;sph(.25,0x6f7378,.45,.15,.1,g).scale.y=.7}
+ else if(k=="fruta"){sph(.35,0xd62828,0,.35,0,g).scale.y=.9;cyl(.03,.2,0x4a2f1b,0,.72,0,g);sph(.12,0x3a9d3a,.11,.76,0,g).scale.set(1.6,.3,.9)}
+ else if(k=="agua"){const b=cyl(.2,.8,0x9fd8ff,0,.4,0,g);b.material.transparent=true;b.material.opacity=.75;cyl(.205,.25,0xffffff,0,.4,0,g);cyl(.09,.12,0x1971c2,0,.88,0,g)}
+ else if(k=="lata"){cyl(.22,.5,0xc0c4c8,0,.25,0,g);cyl(.225,.2,0xc92a2a,0,.25,0,g)}
+ else{cyl(.4,.4,0x6b4a2b,0,.2,0,g);cyl(.06,1.1,0x6b4423,0,.95,0,g);B(.5,.32,.08,0xb0b5ba,.22,1.4,0,g);mesh(new THREE.TorusGeometry(.8,.04,6,24),0xffdd55,0,.05,0,g).rotation.x=Math.PI/2}
+ g.scale.setScalar(1.4);g.rotation.y=Math.random()*6;sc.add(g);g.k=k;g.rt=0;return g}
+const rp=g=>g.position.set(-85+rnd()*120,0,(rnd()-.5)*170);
+const itens=[],ks=["lenha","lenha","lenha","cipo","cipo","pedra","pedra","fruta","agua","lata"];
+for(let i=0;i<230;i++){const g=mk(ks[i%10]);rp(g);itens.push(g)}
+{const g=mk("machado");g.position.set(7,0,-9);itens.push(g)}
+// lobos
+const lobos=[];
+let wid=0;function mkLobo(x,z,hp,id){const g=new THREE.Group(),c=0x777b80;B(.7,.7,1.5,c,0,.85,0,g);B(.55,.5,.6,0x8a8e93,0,1.05,.95,g);B(.25,.2,.3,0x222222,0,.95,1.3,g);
+ [-.18,.18].forEach(a=>B(.12,.22,.1,c,a,1.4,.85,g));[[-.25,-.5],[.25,-.5],[-.25,.5],[.25,.5]].forEach(([a,b])=>B(.18,.6,.18,0x5a5e63,a,.3,b,g));
+ B(.15,.15,.7,c,0,1,-1,g).rotation.x=.5;[-.13,.13].forEach(a=>B(.08,.06,.04,0xff2222,a,1.15,1.26,g));
+ g.position.set(x,0,z);g.scale.setScalar(1+hp*.03);sc.add(g);lobos.push({id:id||((NET.id||"h")+"-"+(wid++)),g,hp,cd:0,ph:Math.random()*6,tx:x,tz:z,ry:0})}
+// ===== MULTIJOGADOR =====
+const NET={ws:null,id:null,host:false,peers:{},av:{},name:"Jogador",acc:0};
+const ISH=()=>!NET.ws||NET.host;
+const send=o=>{if(NET.ws&&NET.ws.readyState==1)NET.ws.send(JSON.stringify(o))};
+const nm=id=>(NET.peers[id]&&NET.peers[id].n)||"Jogador";
+function conectar(){if(!location.host)return;try{const ws=new WebSocket((location.protocol=="https:"?"wss://":"ws://")+location.host+"/ws");NET.ws=ws;
+ ws.onmessage=e=>{try{onMsg(JSON.parse(e.data))}catch(x){}};
+ ws.onclose=()=>{NET.ws=null;NET.host=false;Object.values(NET.peers).forEach(q=>sc.remove(q.g));NET.peers={};say("Sem conexão com o servidor: modo solo.")}}catch(x){}}
+function aplicarSnap(m){S.tm=m.tm;S.wave=m.wave;S.nn=m.nn;
+ if(m.fase>=1&&S.fase<1&&m.camp)mkFogo(m.camp.x,m.camp.z);
+ if(m.fase>=2&&S.fase<2&&S.camp){mkCabana();S.cabT=1;S.cab.scale.y=1}
+ if(m.bed&&!S.bed&&S.inter)mkCama();
+ for(const w of m.w){let o=lobos.find(k=>k.id==w.id);if(!o){if(w.hp<=0)continue;mkLobo(w.x,w.z,w.hp,w.id);o=lobos[lobos.length-1]}o.tx=w.x;o.tz=w.z;o.ry=w.ry;o.hp=w.hp;o.g.visible=w.hp>0}}
+function aplicaAvPeer(q,url){if(!url){setAvatar(q.g,null);if(q.lk)applyLook(q.g,q.lk);return}if(typeof url!="string"||url.indexOf("data:image/png;base64,")!==0||url.length>220000)return;loadAv(url,c=>setAvatar(q.g,c))}
+function addChat(n,t){const d=document.createElement("div");d.textContent=n+": "+t;const el=$("chat");el.appendChild(d);while(el.children.length>6)el.removeChild(el.firstChild);setTimeout(()=>{d.style.opacity=0;setTimeout(()=>d.remove(),700)},12000)}
+function abrirChat(){if(!NET.ws)return say("O chat só funciona no modo multijogador.");$("cbar").style.display="flex";$("cin").focus()}
+function fecharChat(){$("cbar").style.display="none";$("cin").blur()}
+function enviarChat(){const t=$("cin").value.trim().slice(0,120);$("cin").value="";fecharChat();if(!t)return;send({t:"chat",txt:t});addChat(NOME,t)}
+$("cin").onkeydown=e=>{if(e.key=="Enter"){enviarChat();e.preventDefault()}else if(e.key=="Escape")fecharChat()};$("cok").onclick=enviarChat;
+addEventListener("keydown",e=>{if(e.target&&e.target.tagName=="INPUT")return;if(e.key=="t"||e.key=="T"){e.preventDefault();abrirChat()}});
+function onMsg(m){const t=m.t;
+ if(t=="hello"){NET.id=m.id;NET.host=m.host;NET.slot=m.slot;NET.av=m.avatars||{};if(AV.url)send({t:"av",img:AV.url});if(m.world)aplicarSnap(m.world);say("👥 Conectado! "+(m.host?"Você controla os lobos.":"Jogando com outros jogadores."))}
+ else if(t=="host"){NET.host=(m.id==NET.id);if(NET.host)say("Você agora controla os lobos.")}
+ else if(t=="p"){let q=NET.peers[m.from];if(!q){const g=leo.clone(true);g.traverse(c=>{if(c.material)c.material=c.material.clone()});[...g.children].filter(c=>c.isSprite||c.userData.av).forEach(c=>g.remove(c));setAvatar(g,null);g.add(tag(nome(m.n)));g.position.set(m.x,0,m.z);sc.add(g);q=NET.peers[m.from]={g,x:m.x,z:m.z,y:m.y,ry:m.ry,n:nome(m.n)};say("👋 "+nome(m.n)+" entrou no jogo!")}if(m.n&&nome(m.n)!==q.n){q.n=nome(m.n);[...q.g.children].filter(c=>c.isSprite&&!c.userData.av).forEach(c=>q.g.remove(c));q.g.add(tag(q.n));q.g.userData.l=undefined}q.x=m.x;q.z=m.z;q.y=m.y;q.ry=m.ry;q.d=m.d;if(m.l){const s=JSON.stringify(m.l);if(q.ls!=s){q.ls=s;q.lk=limpa(m.l);applyLook(q.g,q.lk)}}if(!q.avOk&&NET.av[m.from]){q.avOk=1;aplicaAvPeer(q,NET.av[m.from])}}
+ else if(t=="leave"){delete NET.av[m.from];const q=NET.peers[m.from];if(q){sc.remove(q.g);say(nm(m.from)+" saiu.");delete NET.peers[m.from]}}
+ else if(t=="snap"){if(!ISH())aplicarSnap(m)}
+ else if(t=="fire"){if(S.fase<1){mkFogo(m.x,m.z);say("🔥 "+nm(m.from)+" acendeu a fogueira!")}}
+ else if(t=="cab"){if(S.fase<2&&S.camp){mkCabana();say("🏠 "+nm(m.from)+" construiu a cabana!")}}
+ else if(t=="hit"){if(ISH()){const o=lobos.find(k=>k.id==m.id);if(o&&o.hp>0){o.hp-=m.d;if(o.hp<=0)o.g.visible=false}}}
+ else if(t=="bite"){if(m.to==NET.id){S.hp-=m.d;say("🐺 O lobo mordeu! Pule para desviar.")}}
+ else if(t=="av"){NET.av[m.from]=m.img;const q=NET.peers[m.from];if(q)aplicaAvPeer(q,m.img)}
+ else if(t=="chat"){addChat(nm(m.from),String(m.txt||"").slice(0,120))}
+ else if(t=="ar"){mkSeta(+m.x||0,2,+m.z||0,+m.ry||0,false)}
+ else if(t=="bed"){if(!S.bed&&S.inter){mkCama();say("🛏️ "+nm(m.from)+" construiu a cama!")}}
+ else if(t=="cheio"){S.on=0;S.end=1;$("ovh").textContent="🚫 Partida cheia";$("ovt").textContent="Esta partida já tem 5 jogadores. Tente de novo quando alguém sair.";$("go").textContent="Tentar de novo";$("go").onclick=()=>location.reload();$("nm").style.display="none";$("pers").style.display="none";$("ov").style.display="flex"}
+ else if(t=="win"){fim(true)}}
+// estado
+const S={on:0,end:0,fase:0,hp:100,mx:100,h:90,w:90,lv:0,axe:0,st:0,bow:0,rod:0,flechas:0,fish:0,bed:0,dorm:0,skp:0,in:false,ca:1,cabM:[],cabHide:[],inter:null,stk:{agua:0,fruta:0,lata:0},wave:0,wt:0,tm:8,nn:-1,wasN:false,vy:0,cd:0,sw:0,camp:null,cab:null,cabT:1,inv:{lenha:0,cipo:0,pedra:0,fruta:0,agua:0,lata:0,peixe:0},p:new THREE.Vector3(0,0,5)};
+const CAB={lenha:10,cipo:5,pedra:4};let fl=null,msgT=0,walk=0;
+function say(t){$("msg").textContent=t;msgT=3}
+const st=(e,t)=>{if(e.textContent!=t)e.textContent=t};
+// controles
+const K={};addEventListener("keydown",e=>{if(e.target&&(e.target.tagName=="INPUT"||e.target.tagName=="SELECT"))return;const k=e.key.toLowerCase();K[k]=1;if(k=="f")acao();if(k=="u")usar();if(k==" "){pular();e.preventDefault()}if(k=="e"||k=="enter"){bater();e.preventDefault()}});
+addEventListener("keyup",e=>K[e.key.toLowerCase()]=0);
+R.domElement.addEventListener("pointerdown",e=>{e.preventDefault();bater()});
+let jv={x:0,y:0},jid=null,jo={x:0,y:0};const joy=$("joy");
+joy.addEventListener("touchstart",e=>{const t=e.changedTouches[0];jid=t.identifier;jo={x:t.clientX,y:t.clientY};e.preventDefault()},{passive:false});
+addEventListener("touchmove",e=>{for(const t of e.changedTouches)if(t.identifier==jid){let dx=t.clientX-jo.x,dy=t.clientY-jo.y;const d=Math.hypot(dx,dy),m=40;if(d>m){dx*=m/d;dy*=m/d}jv={x:dx/m,y:dy/m};$("knob").style.transform=`translate(${dx}px,${dy}px)`}},{passive:false});
+addEventListener("touchend",e=>{for(const t of e.changedTouches)if(t.identifier==jid){jid=null;jv={x:0,y:0};$("knob").style.transform=""}});
+$("go").onclick=()=>{$("ov").style.display="none";S.on=1;if($("nm").value.trim())aplicaNome($("nm").value);NET.name=NOME;conectar();if(matchMedia("(pointer:coarse)").matches){try{document.documentElement.requestFullscreen().then(()=>screen.orientation.lock("landscape")).catch(()=>{})}catch(e){}}};
+// ações
+const WALLS=[[0,-3,14.3,.3],[-7,0,.3,6.3],[7,0,.3,6.3],[-4.1,3,6.2,.3],[4.1,3,6.2,.3]];
+function muro(o,r){if(!S.cab)return;const cx=S.camp.x-10,cz=S.camp.z-3;for(const w of WALLS){const ax=cx+w[0],az=cz+w[1],hx=w[2]/2+r,hz=w[3]/2+r,dx=o.x-ax,dz=o.z-az;if(Math.abs(dx)<hx&&Math.abs(dz)<hz){if(hx-Math.abs(dx)<hz-Math.abs(dz))o.x=ax+Math.sign(dx||1)*hx;else o.z=az+Math.sign(dz||1)*hz}}}
+function mkCabana(){const g=new THREE.Group();g.position.set(S.camp.x-10,0,S.camp.z-3);sc.add(g);
+ const sh=new THREE.Group(),it=new THREE.Group();g.add(sh);g.add(it);const W=0x8b5a2b;
+ B(14.3,3,.3,W,0,1.5,-3,sh);B(.3,3,6.3,W,-7,1.5,0,sh);B(.3,3,6.3,W,7,1.5,0,sh);
+ const fr=[B(6.2,3,.3,W,-4.1,1.5,3,sh),B(6.2,3,.3,W,4.1,1.5,3,sh),B(2,.8,.3,W,0,2.6,3,sh)];
+ [-4.5,0,4.5].forEach(x=>B(1.6,.9,.1,0xffe08a,x,1.8,-3.16,sh));B(.1,.9,1.4,0xffe08a,-7.16,1.8,0,sh);B(.1,.9,1.4,0xffe08a,7.16,1.8,0,sh);
+ const rg=new THREE.Group();rg.position.y=4.7;rg.scale.z=.44;sh.add(rg);const r=mesh(new THREE.ConeGeometry(10.2,3.4,4),0x7a1f1f,0,0,0,rg);r.rotation.y=Math.PI/4;fr.push(rg);
+ B(14,.1,6,0x6b4a2b,0,.05,0,it);B(4.4,.02,2.6,0x8a2b2b,3.6,.11,.9,it);B(1.8,.85,1.1,0x6b4423,3.6,.52,.9,it);B(.5,.5,.5,0x8b5a2b,2.4,.35,1.3,it);B(.5,.5,.5,0x8b5a2b,4.8,.35,1.3,it);
+ [.7,1.3,1.9].forEach(y=>B(5.8,.08,.5,0x5a3a1c,3.7,y,-2.6,it));B(.1,2,.5,0x5a3a1c,.9,1,-2.6,it);B(.1,2,.5,0x5a3a1c,6.5,1,-2.6,it);
+ [-3.5,3.5].forEach(x=>{const lp=new THREE.PointLight(0xffd27a,1.1,14);lp.position.set(x,2.6,0);it.add(lp)});
+ g.scale.y=.05;S.cab=g;S.inter=it;S.cabHide=fr;S.cabM=[];sh.traverse(c=>{if(c.material){c.material.transparent=true;S.cabM.push(c.material)}});S.cabT=0;S.fase=2;S.wt=10;g.traverse(o=>o.layers.enable(1))}
+function setLay(g,on){if(g.userData.l===on)return;g.userData.l=on;g.traverse(o=>{if(on)o.layers.enable(1);else o.layers.disable(1)})}
+let NOITE=false;const eHost=()=>typeof ISH=="function"?ISH():true,pares=()=>typeof NET=="object"?NET.peers:{};
+function mkCama(){const g=new THREE.Group();S.inter.add(g);B(6.6,.35,3.2,0x5a3a1c,-3.6,.18,-.7,g);B(6.4,.2,3,0x3b5ba5,-3.6,.45,-.7,g);[-6.1,-4.8,-3.5,-2.2,-.9].forEach(x=>B(.9,.16,.6,0xffffff,x,.62,-1.9,g));g.traverse(o=>o.layers.enable(1));S.bed=1}
+function cama(){if(!S.on)return;if(!S.in)return say("Entre na cabana para construir a cama.");if(S.bed)return say("A cama já está construída.");const i=S.inv;if(i.lenha<6||i.cipo<4)return say("Cama: 6 lenhas + 4 cipós.");i.lenha-=6;i.cipo-=4;mkCama();if(typeof send=="function")send({t:"bed"});say("🛏️ Cama construída! Deite nela à noite para pular a noite.")}
+function dormir(){if(!S.on)return;if(S.dorm)return acordar();if(!S.in||!S.bed)return say("Entre na cabana e construa a cama primeiro.");if(!NOITE)return say("Só dá para dormir à noite.");if(alvo(15))return say("Há lobos por perto!");
+ const sl=typeof NET=="object"&&NET.slot!=null?NET.slot:2;S.dorm=1;S.vy=0;S.p.set(S.camp.x-10-6.1+1.3*sl,.75,S.camp.z-3+.6);leo.rotation.set(-Math.PI/2,0,0);leo.scale.setScalar(.5);say("😴 Léo se deitou. Quando todos dormirem, a noite passa rápido.")}
+function acordar(){S.dorm=0;leo.rotation.set(0,0,0);leo.scale.setScalar(1);S.p.set(S.camp.x-10,0,S.camp.z-3+1.8);S.hp=S.mx;say("☀️ Léo acordou descansado! Vida cheia.")}
+function cabOuDormir(){S.bed?dormir():cama()}
+const setas=[];let boia=null;
+function rmBoia(){if(boia){sc.remove(boia);boia=null}}
+function mkSeta(x,y,z,ry,dmg){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;sc.add(g);const c=cyl(.03,1.1,0xd9b382,0,0,0,g);c.rotation.x=Math.PI/2;const t=mesh(new THREE.ConeGeometry(.07,.2,6),0x888888,0,0,.6,g);t.rotation.x=Math.PI/2;setas.push({g,vx:Math.sin(ry)*28,vz:Math.cos(ry)*28,t:1.4,dmg});if(S.in)g.traverse(o=>o.layers.enable(1))}
+function golpe(o,d){o.hp-=d;if(typeof ISH=="function"&&!ISH())send({t:"hit",id:o.id,d});o.g.traverse(c=>{if(c.material&&c.material.emissive)c.material.emissive.setHex(0x992222)});setTimeout(()=>o.g.traverse(c=>{if(c.material&&c.material.emissive)c.material.emissive.setHex(0)}),150);if(o.hp<=0){o.g.visible=false;S.h=Math.min(100,S.h+15);say("🥩 Lobo derrotado! Carne assada: fome em baixa.")}else say("🏹 Acertou! Lobo: "+o.hp+" de vida")}
+function atirar(){if(!S.on||S.cd>0||S.dorm)return;if(!S.bow)return say("Crie um arco primeiro (🛠️).");if(S.flechas<1)return say("Sem flechas! Crie mais (🛠️).");S.flechas--;S.cd=.6;S.sw=.25;const o=alvo(35);if(o)leo.rotation.y=Math.atan2(o.g.position.x-S.p.x,o.g.position.z-S.p.z);mkSeta(S.p.x,S.p.y+2,S.p.z,leo.rotation.y,true);if(typeof send=="function")send({t:"ar",x:S.p.x,z:S.p.z,ry:leo.rotation.y})}
+function alternaCr(){const p=$("cr");p.style.display=p.style.display=="flex"?"none":"flex"}
+function criarItem(w){if(!S.on)return;const i=S.inv;
+ if(w=="arco"){if(S.bow)return say("Você já tem o arco.");if(i.lenha<3||i.cipo<2)return say("Arco: 3 lenhas + 2 cipós.");i.lenha-=3;i.cipo-=2;S.bow=1;say("🏹 Arco criado! Agora faça flechas.")}
+ else if(w=="flechas"){if(i.lenha<2||i.pedra<1)return say("5 flechas: 2 lenhas + 1 pedra.");i.lenha-=2;i.pedra-=1;S.flechas+=5;say("➶ +5 flechas")}
+ else if(w=="vara"){if(S.rod)return say("Você já tem a vara.");if(i.lenha<2||i.cipo<2)return say("Vara: 2 lenhas + 2 cipós.");i.lenha-=2;i.cipo-=2;S.rod=1;say("🎣 Vara criada! Vá à margem do rio (lado direito do mapa) e toque em 🎣.")}
+ $("cr").style.display="none"}
+function pescar(){if(!S.on||S.dorm||S.fish>0)return;if(!S.rod)return say("Crie uma vara de pescar (🛠️).");if(S.p.x<36)return say("Vá até a margem do rio (lado direito do mapa).");S.fish=3+Math.random()*4;S.fx=1;rmBoia();boia=sph(.25,0xe03131,Math.min(S.p.x+5,46),.2,S.p.z);say("🎣 Léo lançou a linha... espere o peixe!")}
+function pular(){if(S.on&&S.p.y<=.01)S.vy=9}
+function usar(){if(!S.on)return;const i=S.inv,f=i.lata?"lata":i.peixe?"peixe":i.fruta?"fruta":null;
+ if(f&&(S.h<=S.w||!i.agua)){i[f]--;S.h=Math.min(100,S.h+(f=="lata"?40:f=="peixe"?35:25));say("😋 Léo comeu!")}
+ else if(i.agua){i.agua--;S.w=Math.min(100,S.w+30);say("💧 Léo bebeu água!")}else say("Sem suprimentos na mochila.")}
+function mkFogo(x,z){S.camp={x,z};const g=new THREE.Group();g.position.set(x,0,z);sc.add(g);
+ [0,2.1,4.2].forEach(a=>{cyl(.12,1,0x6b4423,Math.cos(a)*.4,.2,Math.sin(a)*.4,g,1).rotation.y=a});mesh(new THREE.ConeGeometry(.45,1.2,7),0xff7a1a,0,.8,0,g);
+ fl=new THREE.PointLight(0xff8833,2,22);fl.position.y=2;g.add(fl);S.fase=1}
+function acao(){if(!S.on)return;const i=S.inv;
+ if(S.fase==0){if(i.lenha<3)return say("Faltam lenhas: "+i.lenha+"/3");i.lenha-=3;const x=S.p.x+2,z=S.p.z;mkFogo(x,z);send({t:"fire",x,z});say("🔥 Fogueira acesa! Agora junte materiais para a cabana.")}
+ else if(S.fase==1){if(Math.hypot(S.p.x-S.camp.x,S.p.z-S.camp.z)>16)return say("Volte para perto da fogueira.");
+  if(!Object.keys(CAB).every(k=>i[k]>=CAB[k]))return say("Faltam materiais para a cabana!");for(const k in CAB)i[k]-=CAB[k];
+  mkCabana();send({t:"cab"});say("🏠 Cabana construída! Cuidado: os lobos vão chegar à noite...")}}
+function guardar(){if(!S.in)return say("Entre na cabana pela porta para guardar seus itens.");const i=S.inv,n=i.fruta+i.agua+i.lata;if(!n)return say("Sem suprimentos para guardar.");const row={agua:.74,fruta:1.34,lata:1.94};for(const k of ["agua","fruta","lata"]){for(let j=0;j<i[k];j++){const idx=S.stk[k]++;if(idx>11)continue;const g=mk(k);S.inter.add(g);g.traverse(o=>o.layers.enable(1));g.scale.setScalar(.55);g.position.set(1.2+idx*.44,row[k],-2.6);g.rotation.y=0}i[k]=0}S.st+=n;S.mx=Math.min(160,S.mx+n*5);S.hp=Math.min(S.mx,S.hp+n*5);say("📦 "+n+" suprimentos guardados! Vida máxima: "+S.mx)}
+function descansar(){if(!S.in)return say("Entre na cabana para descansar na cama.");if(alvo(15))return say("Há lobos por perto!");S.hp=S.mx;say("🛏️ Léo descansou. Vida cheia!")}
+function melhorar(){if(!S.in)return say("Entre na cabana para afiar o machado.");if(!S.axe)return say("Encontre o machado primeiro.");if(S.lv>=4)return say("Machado no nível máximo.");if(S.inv.pedra<3)return say("Precisa de 3 pedras.");S.inv.pedra-=3;S.lv++;say("⚒️ Machado afiado! Dano: "+(2+S.lv))}
+function alvo(r){let b=null,bd=r;for(const o of lobos){if(o.hp<=0)continue;const d=Math.hypot(o.g.position.x-S.p.x,o.g.position.z-S.p.z);if(d<bd){bd=d;b=o}}return b}
+function bater(){if(!S.on||S.cd>0||S.dorm)return;S.cd=.45;S.sw=.25;const o=alvo(4.2);if(!o){say("Nenhum lobo ao alcance.");return}
+ leo.rotation.y=Math.atan2(o.g.position.x-S.p.x,o.g.position.z-S.p.z);const d=(S.axe?2:1)+S.lv;o.hp-=d;if(!ISH())send({t:"hit",id:o.id,d});
+ o.g.position.x+=Math.sin(leo.rotation.y)*.8;o.g.position.z+=Math.cos(leo.rotation.y)*.8;
+ o.g.traverse(c=>{if(c.material)c.material.emissive.setHex(0x992222)});setTimeout(()=>o.g.traverse(c=>{if(c.material)c.material.emissive.setHex(0)}),150);
+ if(o.hp<=0){o.g.visible=false;S.h=Math.min(100,S.h+15);say("🥩 Lobo derrotado! Carne assada: fome em baixa.")}else say((S.axe?"🪓":"👊")+" -"+d+" · Lobo: "+o.hp+" de vida")}
+function fim(ok){S.end=1;S.on=0;$("ovh").textContent=ok?"🏆 Vitória!":"💀 Fim de jogo";$("ovt").innerHTML=ok?"Léo defendeu a cabana de todas as ondas de lobos e sobreviveu à noite!":"Léo não resistiu. Tente de novo com mais suprimentos e um machado afiado.";$("go").textContent="Jogar de novo";$("nm").style.display="none";$("go").onclick=()=>location.reload();$("ov").style.display="flex"}
+// loop
+const clk=new THREE.Clock();
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05);
+ if(S.on){S.tm+=dt;
+ if(S.dorm&&eHost()&&!(S.skp>0)){const pr=pares();if(NOITE&&Object.keys(pr).every(id=>pr[id].d)){S.skp=2;S.sk0=S.tm;S.skT=(Math.floor(S.tm/1200)+1)*1200}}
+ if(S.skp>0){S.skp-=dt;S.tm=Math.min(S.skT,S.sk0+(S.skT-S.sk0)*(1-Math.max(0,S.skp)/2))}
+ const i=S.inv;const ph=S.tm%1200,noite=ph>=600,nd=Math.floor(S.tm/1200),l=ph<540?1:ph<600?1-(ph-540)/60:ph<1140?0:(ph-1140)/60;const rm=noite?1200-ph:600-ph,rt=Math.floor(rm/60)+":"+String(Math.floor(rm%60)).padStart(2,"0");NOITE=noite;if(S.dorm&&!noite)acordar();sc.background.copy(NO).lerp(DI,l);sc.fog.color.copy(sc.background);sc.fog.far=40+45*l;hemi.intensity=.25+.65*l;sun.intensity=.7*l;
+  let ix=(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0)+jv.x,iz=(K.s||K.arrowdown?1:0)-(K.w||K.arrowup?1:0)+jv.y;const m=Math.hypot(ix,iz),mv=m>.1;
+  if(mv&&S.dorm)acordar();if(mv){const sp=6*Math.min(1,m);S.p.x+=ix/m*sp*dt;S.p.z+=iz/m*sp*dt;leo.rotation.y=Math.atan2(ix,iz);walk+=dt*10}
+  for(const a of arv){const dx=S.p.x-a.x,dz=S.p.z-a.z,d=Math.hypot(dx,dz);if(d<1.3){S.p.x=a.x+dx/d*1.3;S.p.z=a.z+dz/d*1.3}}
+  if(S.cab){muro(S.p,.3);const cx=S.camp.x-10,cz=S.camp.z-3,dn=p=>Math.abs(p.x-cx)<6.8&&Math.abs(p.z-cz)<2.8,was=S.in;S.in=Math.abs(S.p.x-cx)<6.7&&Math.abs(S.p.z-cz)<2.8;
+  if(S.in!==was){const f=$("fade");f.style.transition="none";f.style.opacity=1;setTimeout(()=>{f.style.transition="opacity .6s";f.style.opacity=0},40)}
+  S.cabHide.forEach(o=>o.visible=!S.in);
+  lobos.forEach(o=>setLay(o.g,dn(o.g.position)));const pq=pares();for(const id in pq)setLay(pq[id].g,dn(pq[id].g.position));
+  if(S.in){sc.background.set(0x120d08);sc.fog.color.copy(sc.background);sc.fog.far=90;hemi.intensity=.75;sun.intensity=.15}}
+  S.p.x=Math.max(-88,Math.min(43.5,S.p.x));S.p.z=Math.max(-88,Math.min(88,S.p.z));
+  if(S.dorm){S.p.y=.75;S.vy=0}else{S.vy-=26*dt;S.p.y+=S.vy*dt;if(S.p.y<=0){S.p.y=0;S.vy=0}}
+  S.cd=Math.max(0,S.cd-dt);S.sw=Math.max(0,S.sw-dt);
+  pE.rotation.x=Math.sin(walk)*.6*mv;pD.rotation.x=-Math.sin(walk)*.6*mv;bE.rotation.x=-Math.sin(walk)*.5*mv;bD.rotation.x=Math.sin(walk)*.5*mv;
+  if(S.sw>0)bD.rotation.x=-2.2*Math.sin(S.sw/.25*Math.PI);
+  if(ix>.3)S.fx=1;else if(ix<-.3)S.fx=-1;animAv(leo,mv,walk,S.dorm,S.fx||1);tintAv(leo,S.in?.9:.4+.6*l);
+  axe.visible=!!S.axe;
+  const near=S.camp&&Math.hypot(S.p.x-S.camp.x,S.p.z-S.camp.z)<7;
+  S.h=Math.max(0,S.h-dt*.2);S.w=Math.max(0,S.w-dt*.28);
+  if(S.h<=0||S.w<=0)S.hp-=dt*3;else if(near)S.hp=Math.min(S.mx,S.hp+dt*4);
+  for(const g of itens){if(!g.visible){g.rt-=dt;if(g.rt<=0){rp(g);g.visible=true}continue}g.rotation.y+=dt;
+   if(Math.hypot(S.p.x-g.position.x,S.p.z-g.position.z)<1.6){g.visible=false;g.rt=25;
+    if(g.k=="machado"){S.axe=1;g.rt=1e9;say("🪓 Achou um machado! Chegue perto dos lobos e ataque.")}
+    else{i[g.k]++;say("+1 "+{lenha:"🪵 lenha",cipo:"🌿 cipó",pedra:"🪨 pedra",fruta:"🍎 fruta",agua:"💧 água",lata:"🥫 feijão"}[g.k])}}}
+  if(fl)fl.intensity=1.8+Math.sin(S.tm*12)*.4;
+  if(S.cab&&S.cabT<1){S.cabT=Math.min(1,S.cabT+dt/2);S.cab.scale.y=.05+.95*S.cabT}
+  for(let i=setas.length-1;i>=0;i--){const a=setas[i];a.g.position.x+=a.vx*dt;a.g.position.z+=a.vz*dt;a.t-=dt;let ok=false;
+   if(a.dmg)for(const o of lobos){if(o.hp>0&&Math.hypot(o.g.position.x-a.g.position.x,o.g.position.z-a.g.position.z)<1.3){golpe(o,2);ok=true;break}}
+   if(ok||a.t<=0){sc.remove(a.g);setas.splice(i,1)}}
+  if(S.fish>0){if(mv){S.fish=0;rmBoia();say("🎣 Você parou de pescar.")}else{S.fish-=dt;if(S.fish<=0){rmBoia();if(Math.random()<.7){S.inv.peixe++;say("🐟 Fisgou um peixe! Coma com 🍽️.")}else say("A linha voltou vazia. Tente de novo!")}}}
+  if(boia)boia.position.y=.2+Math.sin(S.tm*6)*.08;
+  if(S.fase==2&&ISH()){const sl=nd*10+Math.floor((ph-600)/100);if(noite&&S.nn!==sl){S.nn=sl;S.wave++;const n=Math.min(2+Math.floor(S.wave/2),8);
+    for(let k=0;k<n;k++){const a=Math.random()*6.28;mkLobo(S.camp.x+Math.cos(a)*38,S.camp.z+Math.sin(a)*38,4+Math.min(S.wave,10))}say("🐺 Onda "+S.wave+": "+n+" lobos saíram da mata!")}
+   if(S.wasN&&!noite){lobos.forEach(o=>{if(o.hp>0){o.hp=0;o.g.visible=false}});say("☀️ Amanheceu! Os lobos fugiram para a mata.")}
+   if(nd>=2&&!noite&&lobos.every(o=>o.hp<=0)){send({t:"win"});fim(true)}}
+  for(const o of lobos){if(o.hp<=0)continue;
+  if(ISH()){let t=S.p,bd=1e9,tid=null;const c=[{p:S.p,id:null}].concat(Object.keys(NET.peers).map(id=>({p:NET.peers[id],id})));
+   for(const k of c){const dd=Math.hypot(k.p.x-o.g.position.x,k.p.z-o.g.position.z);if(dd<bd){bd=dd;t=k.p;tid=k.id}}
+   const dx=t.x-o.g.position.x,dz=t.z-o.g.position.z,d=bd||1,sp=d>1.6?3.8+S.wave*.2:0;
+   o.g.position.x+=dx/d*sp*dt;o.g.position.z+=dz/d*sp*dt;muro(o.g.position,.6);o.g.rotation.y=Math.atan2(dx,dz);
+   o.cd-=dt;if(d<1.9&&(t.y||0)<.8&&o.cd<=0){o.cd=1.2;if(tid==null){S.hp-=8;say("🐺 O lobo mordeu! Pule para desviar.")}else send({t:"bite",to:tid,d:8})}}
+  else{const f=Math.min(1,dt*10);o.g.position.x+=(o.tx-o.g.position.x)*f;o.g.position.z+=(o.tz-o.g.position.z)*f;o.g.rotation.y=o.ry}
+  o.g.position.y=Math.abs(Math.sin(S.tm*8+o.ph))*.12}
+  S.wasN=noite;
+  if(S.hp<=0){if(NET.ws){S.hp=S.mx*.5;S.h=Math.max(S.h,40);S.w=Math.max(S.w,40);S.p.set(S.camp?S.camp.x+2:0,0,S.camp?S.camp.z+3:5);say("💫 Léo desmaiou e acordou perto da fogueira!")}else fim(false)}
+  NET.acc+=dt;if(NET.acc>.08){NET.acc=0;const f2=v=>+v.toFixed(2);send({t:"p",x:f2(S.p.x),z:f2(S.p.z),y:f2(S.p.y),ry:f2(leo.rotation.y),n:NOME,l:LOOK,d:S.dorm?1:0});
+   if(ISH()&&NET.ws)send({t:"snap",tm:S.tm,fase:S.fase,camp:S.camp,wave:S.wave,nn:S.nn,bed:S.bed,w:lobos.filter(o=>o.hp>0||(o.dead=(o.dead||0)+.08)<2).map(o=>({id:o.id,x:f2(o.g.position.x),z:f2(o.g.position.z),hp:o.hp,ry:f2(o.g.rotation.y)}))})}
+  for(const id in NET.peers){const q=NET.peers[id],f=Math.min(1,dt*12),mvp=Math.hypot(q.x-q.g.position.x,q.z-q.g.position.z)>.05;if(Math.abs(q.x-q.g.position.x)>.05)q.fx=q.x>q.g.position.x?1:-1;q.g.position.x+=(q.x-q.g.position.x)*f;q.g.position.z+=(q.z-q.g.position.z)*f;q.g.position.y=q.y;q.g.rotation.set(q.d?-Math.PI/2:0,q.d?0:q.ry,0);q.g.scale.setScalar(q.d?.5:1);animAv(q.g,mvp,S.tm*10,q.d,q.fx||1);tintAv(q.g,S.in?.9:.4+.6*l)}
+  if(msgT>0){msgT-=dt;if(msgT<=0)$("msg").textContent=""}
+  // interface
+  $("hud").innerHTML=[["❤️ Vida",S.hp/S.mx*100,Math.ceil(S.hp)+"/"+S.mx],["🍗 Fome",S.h,""],["💧 Sede",S.w,""]].map(([n,v,t])=>`<div class="b">${n} ${t}<i style="width:${Math.max(0,v)}%;background:${v<25?"#e03131":"#5cb85c"}"></i></div>`).join("");
+  $("obj").textContent=S.fase==0?`1) Junte 3 lenhas e acenda a fogueira (${i.lenha}/3)`:S.fase==1?`2) Construa a cabana: ${i.lenha}/10 lenhas · ${i.cipo}/5 cipós · ${i.pedra}/4 pedras`:`3) Sobreviva a 2 noites (noite ${Math.min(nd+1,2)}/2). Onda ${S.wave}. Na cabana: guarde itens, afie o machado e construa a cama para dormir à noite.`;
+  $("inv").textContent=`🪵${i.lenha} 🌿${i.cipo} 🪨${i.pedra} 🍎${i.fruta} 💧${i.agua} 🥫${i.lata} 🐟${i.peixe}${S.bow?" 🏹"+S.flechas:""}${S.rod?" 🎣":""}  ${S.axe?"🪓 dano "+(2+S.lv):"sem arma"}  👥${Object.keys(NET.peers).length+1} 📦${S.st}  ${noite?"🌙 Noite":"☀️ Dia"} ${rt}`;
+  $("fs").style.display=S.rod&&S.p.x>=36&&!S.in?"block":"none";$("act").style.display=S.fase==2?"none":"block";st($("act"),S.fase==0?"🔥 Acender fogueira (3 lenhas)":"🏠 Construir cabana");
+  $("pn").style.display=S.fase==2&&S.in?"flex":"none";
+  st($("up"),S.lv>=4?"⚒️ Machado no nível máximo":"⚒️ Afiar machado: dano "+(3+S.lv)+" (3 pedras)");st($("bt"),!S.bed?"🛏️ Construir cama (6 lenhas, 4 cipós)":S.dorm?"☀️ Levantar":"😴 Dormir (só à noite)")}
+ leo.position.copy(S.p);if(S.in){const cx=S.camp.x-10,kx=Math.max(cx-3,Math.min(cx+3,S.p.x));cam.position.set(kx,7,S.p.z+8.5);cam.lookAt(kx,1,S.p.z-1);cam.layers.set(1)}else{cam.position.set(S.p.x,10,S.p.z+13);cam.lookAt(S.p.x,2,S.p.z-3);cam.layers.set(0)}R.render(sc,cam)}
+loop();
+</script></body></html>
