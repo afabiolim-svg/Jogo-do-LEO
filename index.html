@@ -38,8 +38,11 @@ button{border:0;color:#fff;font-size:16px;background:#7c3aed;border-radius:12px;
 #cr{bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}#chat{bottom:calc(env(safe-area-inset-bottom,0px) + 128px)}
 #pn button{padding:8px 12px;font-size:13px}
 #ov{padding:8px;overflow:auto}#ov h1{font-size:18px;margin:2px}#ov p{font-size:12px;max-width:88%;margin:4px}#ov button{margin-top:6px;padding:8px 22px}}
+#somBtn{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 150px);z-index:5;padding:8px 10px;font-size:16px;background:#0007}
+@media (orientation:landscape) and (max-height:520px){#somBtn{top:calc(env(safe-area-inset-top,0px) + 118px)}}
 </style></head><body>
 <div id="hud" class="p"></div><div id="obj" class="p"></div><div id="inv" class="p"></div><div id="msg" class="p"></div>
+<button id="somBtn" onclick="alternaSom()" title="Som ligado/desligado">🔊</button>
 <div id="joy"><div id="knob"></div></div>
 <button class="ab" style="bottom:calc(env(safe-area-inset-bottom,0px) + 24px)" onpointerdown="bater()">⚔️</button>
 <button class="ab" style="bottom:calc(env(safe-area-inset-bottom,0px) + 82px)" onpointerdown="atirar()">🏹</button>
@@ -196,7 +199,7 @@ function onMsg(m){const t=m.t;
  else if(t=="fire"){if(S.fase<1){mkFogo(m.x,m.z);say("🔥 "+nm(m.from)+" acendeu a fogueira!")}}
  else if(t=="cab"){if(S.fase<2&&S.camp){mkCabana();say("🏠 "+nm(m.from)+" construiu a cabana!")}}
  else if(t=="hit"){if(ISH()){const o=lobos.find(k=>k.id==m.id);if(o&&o.hp>0){o.hp-=m.d;if(o.hp<=0)o.g.visible=false}}}
- else if(t=="bite"){if(m.to==NET.id){S.hp-=m.d;say("🐺 O lobo mordeu! Pule para desviar.")}}
+ else if(t=="bite"){if(m.to==NET.id){S.hp-=m.d;som("mordida");say("🐺 O lobo mordeu! Pule para desviar.")}}
  else if(t=="av"){NET.av[m.from]=m.img;const q=NET.peers[m.from];if(q)aplicaAvPeer(q,m.img)}
  else if(t=="chat"){addChat(nm(m.from),String(m.txt||"").slice(0,120))}
  else if(t=="ar"){mkSeta(+m.x||0,2,+m.z||0,+m.ry||0,false)}
@@ -216,7 +219,7 @@ let jv={x:0,y:0},jid=null,jo={x:0,y:0};const joy=$("joy");
 joy.addEventListener("touchstart",e=>{const t=e.changedTouches[0];jid=t.identifier;jo={x:t.clientX,y:t.clientY};e.preventDefault()},{passive:false});
 addEventListener("touchmove",e=>{for(const t of e.changedTouches)if(t.identifier==jid){let dx=t.clientX-jo.x,dy=t.clientY-jo.y;const d=Math.hypot(dx,dy),m=40;if(d>m){dx*=m/d;dy*=m/d}jv={x:dx/m,y:dy/m};$("knob").style.transform=`translate(${dx}px,${dy}px)`}},{passive:false});
 addEventListener("touchend",e=>{for(const t of e.changedTouches)if(t.identifier==jid){jid=null;jv={x:0,y:0};$("knob").style.transform=""}});
-$("go").onclick=()=>{$("ov").style.display="none";S.on=1;if($("nm").value.trim())aplicaNome($("nm").value);NET.name=NOME;conectar();if(matchMedia("(pointer:coarse)").matches){try{document.documentElement.requestFullscreen().then(()=>screen.orientation.lock("landscape")).catch(()=>{})}catch(e){}}};
+$("go").onclick=()=>{somInit();$("ov").style.display="none";S.on=1;if($("nm").value.trim())aplicaNome($("nm").value);NET.name=NOME;conectar();if(matchMedia("(pointer:coarse)").matches){try{document.documentElement.requestFullscreen().then(()=>screen.orientation.lock("landscape")).catch(()=>{})}catch(e){}}};
 // ações
 const WALLS=[[0,-3,14.3,.3],[-7,0,.3,6.3],[7,0,.3,6.3],[-4.1,3,6.2,.3],[4.1,3,6.2,.3]];
 function muro(o,r){if(!S.cab)return;const cx=S.camp.x-10,cz=S.camp.z-3;for(const w of WALLS){const ax=cx+w[0],az=cz+w[1],hx=w[2]/2+r,hz=w[3]/2+r,dx=o.x-ax,dz=o.z-az;if(Math.abs(dx)<hx&&Math.abs(dz)<hz){if(hx-Math.abs(dx)<hz-Math.abs(dz))o.x=ax+Math.sign(dx||1)*hx;else o.z=az+Math.sign(dz||1)*hz}}}
@@ -242,7 +245,7 @@ const setas=[];let boia=null;
 function rmBoia(){if(boia){sc.remove(boia);boia=null}}
 function mkSeta(x,y,z,ry,dmg){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;sc.add(g);const c=cyl(.03,1.1,0xd9b382,0,0,0,g);c.rotation.x=Math.PI/2;const t=mesh(new THREE.ConeGeometry(.07,.2,6),0x888888,0,0,.6,g);t.rotation.x=Math.PI/2;setas.push({g,vx:Math.sin(ry)*28,vz:Math.cos(ry)*28,t:1.4,dmg});if(S.in)g.traverse(o=>o.layers.enable(1))}
 function golpe(o,d){o.hp-=d;if(typeof ISH=="function"&&!ISH())send({t:"hit",id:o.id,d});o.g.traverse(c=>{if(c.material&&c.material.emissive)c.material.emissive.setHex(0x992222)});setTimeout(()=>o.g.traverse(c=>{if(c.material&&c.material.emissive)c.material.emissive.setHex(0)}),150);if(o.hp<=0){o.g.visible=false;S.h=Math.min(100,S.h+15);say("🥩 Lobo derrotado! Carne assada: fome em baixa.")}else say("🏹 Acertou! Lobo: "+o.hp+" de vida")}
-function atirar(){if(!S.on||S.cd>0||S.dorm)return;if(!S.bow)return say("Crie um arco primeiro (🛠️).");if(S.flechas<1)return say("Sem flechas! Crie mais (🛠️).");S.flechas--;S.cd=.6;S.sw=.25;const o=alvo(35);if(o)leo.rotation.y=Math.atan2(o.g.position.x-S.p.x,o.g.position.z-S.p.z);mkSeta(S.p.x,S.p.y+2,S.p.z,leo.rotation.y,true);if(typeof send=="function")send({t:"ar",x:S.p.x,z:S.p.z,ry:leo.rotation.y})}
+function atirar(){if(!S.on||S.cd>0||S.dorm)return;if(!S.bow)return say("Crie um arco primeiro (🛠️).");if(S.flechas<1)return say("Sem flechas! Crie mais (🛠️).");S.flechas--;S.cd=.6;S.sw=.25;const o=alvo(35);if(o)leo.rotation.y=Math.atan2(o.g.position.x-S.p.x,o.g.position.z-S.p.z);som("flecha");mkSeta(S.p.x,S.p.y+2,S.p.z,leo.rotation.y,true);if(typeof send=="function")send({t:"ar",x:S.p.x,z:S.p.z,ry:leo.rotation.y})}
 function alternaCr(){const p=$("cr");p.style.display=p.style.display=="flex"?"none":"flex"}
 function criarItem(w){if(!S.on)return;const i=S.inv;
  if(w=="arco"){if(S.bow)return say("Você já tem o arco.");if(i.lenha<3||i.cipo<2)return say("Arco: 3 lenhas + 2 cipós.");i.lenha-=3;i.cipo-=2;S.bow=1;say("🏹 Arco criado! Agora faça flechas.")}
@@ -250,28 +253,45 @@ function criarItem(w){if(!S.on)return;const i=S.inv;
  else if(w=="vara"){if(S.rod)return say("Você já tem a vara.");if(i.lenha<2||i.cipo<2)return say("Vara: 2 lenhas + 2 cipós.");i.lenha-=2;i.cipo-=2;S.rod=1;say("🎣 Vara criada! Vá à margem do rio (lado direito do mapa) e toque em 🎣.")}
  $("cr").style.display="none"}
 function pescar(){if(!S.on||S.dorm||S.fish>0)return;if(!S.rod)return say("Crie uma vara de pescar (🛠️).");if(S.p.x<36)return say("Vá até a margem do rio (lado direito do mapa).");S.fish=3+Math.random()*4;S.fx=1;rmBoia();boia=sph(.25,0xe03131,Math.min(S.p.x+5,46),.2,S.p.z);say("🎣 Léo lançou a linha... espere o peixe!")}
-function pular(){if(S.on&&S.p.y<=.01)S.vy=9}
+
+// ---- Sons do jogo (gerados no navegador, sem arquivos) ----
+let AC=null,SOM=1;try{SOM=localStorage.getItem("leoSom")!=="0"?1:0}catch(x){}
+function somInit(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(x){}}if(AC&&AC.state==="suspended")AC.resume()}
+function nota(f0,f1,t0,dur,tipo,vol){const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+t0;o.type=tipo||"sine";o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(f1,1),t+dur);g.gain.setValueAtTime(vol||.15,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.02)}
+function som(k){if(!SOM)return;somInit();if(!AC)return;
+ if(k==="pegar"){nota(660,660,0,.09);nota(990,990,.08,.12)}
+ else if(k==="pular"){nota(300,700,0,.18,"sine",.12)}
+ else if(k==="bater"){nota(180,60,0,.15,"square",.18)}
+ else if(k==="flecha"){nota(1200,400,0,.15,"sawtooth",.06)}
+ else if(k==="mordida"){nota(140,70,0,.25,"sawtooth",.2)}
+ else if(k==="comer"){nota(500,350,0,.1);nota(500,350,.12,.1)}
+ else if(k==="criar"){nota(523,523,0,.12);nota(659,659,.1,.12);nota(784,784,.2,.2)}
+ else if(k==="vitoria"){ [523,659,784,1046].forEach((f,i)=>nota(f,f,i*.15,.25,"triangle",.18)) }
+ else if(k==="derrota"){ [392,330,262,196].forEach((f,i)=>nota(f,f,i*.18,.3,"triangle",.16)) }}
+function alternaSom(){SOM=SOM?0:1;try{localStorage.setItem("leoSom",String(SOM))}catch(x){}$("somBtn").textContent=SOM?"🔊":"🔇";if(SOM)som("pegar")}
+addEventListener("pointerdown",somInit,{once:true});$("somBtn").textContent=SOM?"🔊":"🔇";
+function pular(){if(S.on&&S.p.y<=.01){S.vy=9;som("pular")}}
 function usar(){if(!S.on)return;const i=S.inv,f=i.lata?"lata":i.peixe?"peixe":i.fruta?"fruta":null;
- if(f&&(S.h<=S.w||!i.agua)){i[f]--;S.h=Math.min(100,S.h+(f=="lata"?40:f=="peixe"?35:25));say("😋 Léo comeu!")}
- else if(i.agua){i.agua--;S.w=Math.min(100,S.w+30);say("💧 Léo bebeu água!")}else say("Sem suprimentos na mochila.")}
+ if(f&&(S.h<=S.w||!i.agua)){i[f]--;S.h=Math.min(100,S.h+(f=="lata"?40:f=="peixe"?35:25));say("😋 Léo comeu!");som("comer")}
+ else if(i.agua){i.agua--;S.w=Math.min(100,S.w+30);say("💧 Léo bebeu água!");som("comer")}else say("Sem suprimentos na mochila.")}
 function mkFogo(x,z){S.camp={x,z};const g=new THREE.Group();g.position.set(x,0,z);sc.add(g);
  [0,2.1,4.2].forEach(a=>{cyl(.12,1,0x6b4423,Math.cos(a)*.4,.2,Math.sin(a)*.4,g,1).rotation.y=a});mesh(new THREE.ConeGeometry(.45,1.2,7),0xff7a1a,0,.8,0,g);
  fl=new THREE.PointLight(0xff8833,2,22);fl.position.y=2;g.add(fl);S.fase=1}
 function acao(){if(!S.on)return;const i=S.inv;
- if(S.fase==0){if(i.lenha<3)return say("Faltam lenhas: "+i.lenha+"/3");i.lenha-=3;const x=S.p.x+2,z=S.p.z;mkFogo(x,z);send({t:"fire",x,z});say("🔥 Fogueira acesa! Agora junte materiais para a cabana.")}
+ if(S.fase==0){if(i.lenha<3)return say("Faltam lenhas: "+i.lenha+"/3");i.lenha-=3;const x=S.p.x+2,z=S.p.z;mkFogo(x,z);send({t:"fire",x,z});som("criar");say("🔥 Fogueira acesa! Agora junte materiais para a cabana.")}
  else if(S.fase==1){if(Math.hypot(S.p.x-S.camp.x,S.p.z-S.camp.z)>16)return say("Volte para perto da fogueira.");
   if(!Object.keys(CAB).every(k=>i[k]>=CAB[k]))return say("Faltam materiais para a cabana!");for(const k in CAB)i[k]-=CAB[k];
-  mkCabana();send({t:"cab"});say("🏠 Cabana construída! Cuidado: os lobos vão chegar à noite...")}}
+  mkCabana();send({t:"cab"});som("criar");say("🏠 Cabana construída! Cuidado: os lobos vão chegar à noite...")}}
 function guardar(){if(!S.in)return say("Entre na cabana pela porta para guardar seus itens.");const i=S.inv,n=i.fruta+i.agua+i.lata;if(!n)return say("Sem suprimentos para guardar.");const row={agua:.74,fruta:1.34,lata:1.94};for(const k of ["agua","fruta","lata"]){for(let j=0;j<i[k];j++){const idx=S.stk[k]++;if(idx>11)continue;const g=mk(k);S.inter.add(g);g.traverse(o=>o.layers.enable(1));g.scale.setScalar(.55);g.position.set(1.2+idx*.44,row[k],-2.6);g.rotation.y=0}i[k]=0}S.st+=n;S.mx=Math.min(160,S.mx+n*5);S.hp=Math.min(S.mx,S.hp+n*5);say("📦 "+n+" suprimentos guardados! Vida máxima: "+S.mx)}
 function descansar(){if(!S.in)return say("Entre na cabana para descansar na cama.");if(alvo(15))return say("Há lobos por perto!");S.hp=S.mx;say("🛏️ Léo descansou. Vida cheia!")}
 function melhorar(){if(!S.in)return say("Entre na cabana para afiar o machado.");if(!S.axe)return say("Encontre o machado primeiro.");if(S.lv>=4)return say("Machado no nível máximo.");if(S.inv.pedra<3)return say("Precisa de 3 pedras.");S.inv.pedra-=3;S.lv++;say("⚒️ Machado afiado! Dano: "+(2+S.lv))}
 function alvo(r){let b=null,bd=r;for(const o of lobos){if(o.hp<=0)continue;const d=Math.hypot(o.g.position.x-S.p.x,o.g.position.z-S.p.z);if(d<bd){bd=d;b=o}}return b}
-function bater(){if(!S.on||S.cd>0||S.dorm)return;S.cd=.45;S.sw=.25;const o=alvo(4.2);if(!o){say("Nenhum lobo ao alcance.");return}
+function bater(){if(!S.on||S.cd>0||S.dorm)return;S.cd=.45;S.sw=.25;const o=alvo(4.2);if(!o){say("Nenhum lobo ao alcance.");return}som("bater");
  leo.rotation.y=Math.atan2(o.g.position.x-S.p.x,o.g.position.z-S.p.z);const d=(S.axe?2:1)+S.lv;o.hp-=d;if(!ISH())send({t:"hit",id:o.id,d});
  o.g.position.x+=Math.sin(leo.rotation.y)*.8;o.g.position.z+=Math.cos(leo.rotation.y)*.8;
  o.g.traverse(c=>{if(c.material)c.material.emissive.setHex(0x992222)});setTimeout(()=>o.g.traverse(c=>{if(c.material)c.material.emissive.setHex(0)}),150);
  if(o.hp<=0){o.g.visible=false;S.h=Math.min(100,S.h+15);say("🥩 Lobo derrotado! Carne assada: fome em baixa.")}else say((S.axe?"🪓":"👊")+" -"+d+" · Lobo: "+o.hp+" de vida")}
-function fim(ok){S.end=1;S.on=0;$("ovh").textContent=ok?"🏆 Vitória!":"💀 Fim de jogo";$("ovt").innerHTML=ok?"Léo defendeu a cabana de todas as ondas de lobos e sobreviveu à noite!":"Léo não resistiu. Tente de novo com mais suprimentos e um machado afiado.";$("go").textContent="Jogar de novo";$("nm").style.display="none";$("go").onclick=()=>location.reload();$("ov").style.display="flex"}
+function fim(ok){som(ok?"vitoria":"derrota");S.end=1;S.on=0;$("ovh").textContent=ok?"🏆 Vitória!":"💀 Fim de jogo";$("ovt").innerHTML=ok?"Léo defendeu a cabana de todas as ondas de lobos e sobreviveu à noite!":"Léo não resistiu. Tente de novo com mais suprimentos e um machado afiado.";$("go").textContent="Jogar de novo";$("nm").style.display="none";$("go").onclick=()=>location.reload();$("ov").style.display="flex"}
 // loop
 const clk=new THREE.Clock();
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05);
@@ -299,8 +319,8 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05
   if(S.h<=0||S.w<=0)S.hp-=dt*3;else if(near)S.hp=Math.min(S.mx,S.hp+dt*4);
   for(const g of itens){if(!g.visible){g.rt-=dt;if(g.rt<=0){rp(g);g.visible=true}continue}g.rotation.y+=dt;
    if(Math.hypot(S.p.x-g.position.x,S.p.z-g.position.z)<1.6){g.visible=false;g.rt=25;
-    if(g.k=="machado"){S.axe=1;g.rt=1e9;say("🪓 Achou um machado! Chegue perto dos lobos e ataque.")}
-    else{i[g.k]++;say("+1 "+{lenha:"🪵 lenha",cipo:"🌿 cipó",pedra:"🪨 pedra",fruta:"🍎 fruta",agua:"💧 água",lata:"🥫 feijão"}[g.k])}}}
+    if(g.k=="machado"){S.axe=1;g.rt=1e9;som("criar");say("🪓 Achou um machado! Chegue perto dos lobos e ataque.")}
+    else{i[g.k]++;som("pegar");say("+1 "+{lenha:"🪵 lenha",cipo:"🌿 cipó",pedra:"🪨 pedra",fruta:"🍎 fruta",agua:"💧 água",lata:"🥫 feijão"}[g.k])}}}
   if(fl)fl.intensity=1.8+Math.sin(S.tm*12)*.4;
   if(S.cab&&S.cabT<1){S.cabT=Math.min(1,S.cabT+dt/2);S.cab.scale.y=.05+.95*S.cabT}
   for(let i=setas.length-1;i>=0;i--){const a=setas[i];a.g.position.x+=a.vx*dt;a.g.position.z+=a.vz*dt;a.t-=dt;let ok=false;
@@ -317,7 +337,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05
    for(const k of c){const dd=Math.hypot(k.p.x-o.g.position.x,k.p.z-o.g.position.z);if(dd<bd){bd=dd;t=k.p;tid=k.id}}
    const dx=t.x-o.g.position.x,dz=t.z-o.g.position.z,d=bd||1,sp=d>1.6?3.8+S.wave*.2:0;
    o.g.position.x+=dx/d*sp*dt;o.g.position.z+=dz/d*sp*dt;muro(o.g.position,.6);o.g.rotation.y=Math.atan2(dx,dz);
-   o.cd-=dt;if(d<1.9&&(t.y||0)<.8&&o.cd<=0){o.cd=1.2;if(tid==null){S.hp-=8;say("🐺 O lobo mordeu! Pule para desviar.")}else send({t:"bite",to:tid,d:8})}}
+   o.cd-=dt;if(d<1.9&&(t.y||0)<.8&&o.cd<=0){o.cd=1.2;if(tid==null){S.hp-=8;som("mordida");say("🐺 O lobo mordeu! Pule para desviar.")}else send({t:"bite",to:tid,d:8})}}
   else{const f=Math.min(1,dt*10);o.g.position.x+=(o.tx-o.g.position.x)*f;o.g.position.z+=(o.tz-o.g.position.z)*f;o.g.rotation.y=o.ry}
   o.g.position.y=Math.abs(Math.sin(S.tm*8+o.ph))*.12}
   S.wasN=noite;
