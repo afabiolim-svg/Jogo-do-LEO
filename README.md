@@ -2,6 +2,8 @@
 
 Jogo de aventura 3D no navegador. Explore as regiões da floresta com o Léo, colete moedas e estrelas douradas, liberte os animais presos nas jaulas e derrote os lobos para desbloquear novas fases!
 
+<p align="center"><img src="cartaz.jpg" width="360" alt="Cartaz do Léo na Floresta com QR Code para jogar"></p>
+
 ## ▶️ Jogar agora
 
 **https://afabiolim-svg.github.io/Jogo-do-LEO/**
