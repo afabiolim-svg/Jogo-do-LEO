@@ -11,7 +11,7 @@
 <meta property="og:title" content="🌲 Léo na Floresta — Aventura">
 <meta property="og:description" content="3 fases, coletáveis, resgates, acessórios e lobos. Joga direto no celular ou no PC, sem baixar nada!">
 <meta property="og:url" content="https://afabiolim-svg.github.io/Jogo-do-LEO/">
-<meta property="og:image" content="https://afabiolim-svg.github.io/Jogo-do-LEO/cartaz.jpg">
+<meta property="og:image" content="https://afabiolim-svg.github.io/Jogo-do-LEO/cartaz-v2.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <style>
   :root{color-scheme:dark}
@@ -28,7 +28,11 @@
   .caixa h2{margin:2px 0 10px}
   .caixa p{line-height:1.45}
   .linha{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
-  input[type=text]{padding:11px;border-radius:10px;border:0;font-size:16px;text-align:center;width:min(280px,90%)}
+  input[type=text],input[type=password]{padding:11px;border-radius:10px;border:0;font-size:16px;text-align:center;width:min(280px,90%)}
+  /* Botão Jogar: texto escuro sobre amarelo vibrante (contraste alto) */
+  #btnJogar{background:#ffd43b !important;color:#10201a !important;border:3px solid #ffffff;font-size:21px !important;font-weight:800;padding:14px 36px}
+  #btnJogar:focus-visible{outline:4px solid #ffffff;outline-offset:3px}
+  #btnJogar:hover{background:#ffe066 !important}
   /* HUD */
   #hud{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;gap:6px;align-items:center;z-index:5;pointer-events:none;flex-wrap:wrap}
   .chip{background:#0008;border-radius:999px;padding:5px 11px;font-size:14px;font-weight:600;white-space:nowrap}
@@ -102,6 +106,8 @@
     <h1>Léo na Floresta</h1>
     <p>Explore as regiões da floresta, colete moedas e estrelas douradas, liberte os animais presos e derrote os lobos para desbloquear novas fases!</p>
     <input type="text" id="nome" placeholder="Seu nome" maxlength="20"><br>
+    <input type="password" id="senhaSala" placeholder="Senha da sala (só se tiver)" autocomplete="off" style="margin-top:8px"><br>
+    <p style="font-size:12px;opacity:.8;margin:6px 0 0">🔒 Se a partida em rede tiver senha, digite-a aqui.<br>Em modo solo, deixe em branco.</p>
     <div class="linha">
       <button class="verde" id="btnJogar" style="font-size:19px;padding:13px 34px">▶️ Jogar</button>
     </div>
@@ -391,10 +397,37 @@ let mundo = null; // {colisores:[], plataformas:[], moedas:[], estrelas:[], jaul
 function reconstruirLeo(){
   const pos = leo ? leo.position.clone() : JOGO.pos.clone();
   const rot = leo ? leo.rotation.y : JOGO.rotY;
-  if (leo && scene) scene.remove(leo);
+  if (leo && scene){ scene.remove(leo); descartarGrupo(leo); } // libera o modelo antigo
   leo = criarLeo({equipado:SAVE.equipado, corCamiseta:SAVE.corCamiseta, corChapeu:SAVE.corChapeu});
   leo.position.copy(pos); leo.rotation.y = rot;
   if (scene) scene.add(leo);
+}
+
+/* ============ Limpeza de memória (troca de fase / troca de acessórios) ============ */
+function descartarMaterial(mat){
+  if (!mat) return;
+  if (Array.isArray(mat)){ mat.forEach(descartarMaterial); return; }
+  if (mat.map) mat.map.dispose();
+  mat.dispose();
+}
+function descartarGrupo(grupo){
+  if (!grupo) return;
+  grupo.traverse(function(obj){
+    if (obj.geometry) obj.geometry.dispose();
+    if (obj.material) descartarMaterial(obj.material);
+  });
+}
+function descartarCena(cenaAntiga){
+  // Libera geometrias, materiais e texturas do mundo anterior.
+  // O Léo principal é reutilizado, então a subárvore dele é preservada.
+  if (!cenaAntiga) return;
+  cenaAntiga.traverse(function(obj){
+    let o = obj, dentroDoLeo = false;
+    while (o){ if (o === leo){ dentroDoLeo = true; break; } o = o.parent; }
+    if (dentroDoLeo) return;
+    if (obj.geometry) obj.geometry.dispose();
+    if (obj.material) descartarMaterial(obj.material);
+  });
 }
 
 /* ============ Construção das fases ============ */
@@ -465,6 +498,7 @@ function criarJaula(x,z,indice){
 function construirFase(indice){
   const def = FASES[indice];
   const rnd = rngSemeado(1234 + indice * 777);
+  descartarCena(scene); // libera o mundo anterior antes de montar o novo
   scene = new THREE.Scene();
   scene.background = new THREE.Color(def.ceu);
   scene.fog = new THREE.Fog(def.ceu, def.neblina[0], def.neblina[1]);
@@ -966,7 +1000,8 @@ window.addEventListener("wheel", function(e){
 });
 
 /* ============ Rede (mesmo protocolo do servidor.py) ============ */
-const REDE = {ws:null, id:null, host:false, colegas:{}, ultimoEnvio:0};
+const REDE = {ws:null, id:null, host:false, colegas:{}, ultimoEnvio:0,
+  senha:"", tentativas:0, timerReconexao:null, senhaErrada:false, partidaCheia:false};
 function atualizarRede(){
   const n = Object.keys(REDE.colegas).length;
   $("rede").textContent = REDE.ws
@@ -979,20 +1014,30 @@ function conectarRede(){
     atualizarRede(); return; // GitHub Pages / arquivo local: modo solo
   }
   try{
-    const ws = new WebSocket((window.location.protocol === "https:" ? "wss://" : "ws://") +
-                             window.location.host + "/ws");
+    const base = (window.location.protocol === "https:" ? "wss://" : "ws://") +
+                 window.location.host + "/ws";
+    const url = REDE.senha ? base + "?senha=" + encodeURIComponent(REDE.senha) : base;
+    const ws = new WebSocket(url);
     REDE.ws = ws;
     ws.onmessage = function(e){
       let m; try{ m = JSON.parse(e.data); }catch(err){ return; }
       if (m.t === "hello"){
         REDE.id = m.id; REDE.host = !!m.host;
+        REDE.tentativas = 0; // reconexão bem-sucedida: zera o contador
         dizer(REDE.host ? "👥 Conectado! Você é o host da partida."
                         : "👥 Conectado com os amigos!");
-        atualizarRede(); enviarPosicao(true);
+        atualizarRede(); enviarPosicao(true); // restaura nome, fase e acessórios
+      } else if (m.t === "senha"){
+        REDE.senhaErrada = true;
+        dizer("🔒 Senha da sala incorreta. Confira a senha e tente de novo.");
+        try{ ws.close(); }catch(e){}
+      } else if (m.t === "limite"){
+        dizer("⚠️ Você enviou mensagens rápido demais. Aguarde um pouco.");
       } else if (m.t === "host"){
         REDE.host = (m.id === REDE.id); atualizarRede();
         if (REDE.host) dizer("👑 Você agora é o host.");
       } else if (m.t === "cheio"){
+        REDE.partidaCheia = true;
         dizer("A partida está cheia (máximo de 5 jogadores).");
         REDE.ws = null; atualizarRede();
       } else if (m.t === "p" && m.from !== REDE.id){
@@ -1016,11 +1061,30 @@ function conectarRede(){
       REDE.host = false;
       Object.keys(REDE.colegas).forEach(function(id){
         const c = REDE.colegas[id];
-        if (c.grupo && c.grupo.parent) c.grupo.parent.remove(c.grupo);
+        if (c.grupo){
+          if (c.grupo.parent) c.grupo.parent.remove(c.grupo);
+          descartarGrupo(c.grupo); // evita duplicar/vazar colegas ao reconectar
+        }
       });
-      REDE.colegas = {};
+      REDE.colegas = {}; // sem duplicar peers: recriados ao receber posição
       atualizarRede();
-      if (JOGO.iniciado) dizer("Sem conexão com o servidor: modo solo.");
+      if (!JOGO.iniciado) return;
+      if (REDE.senhaErrada || REDE.partidaCheia){
+        dizer(REDE.senhaErrada ? "🔒 Senha da sala incorreta. Confira a senha e tente de novo."
+                               : "A partida está cheia (máximo de 5 jogadores).");
+        return; // senha errada / sala cheia: não tenta reconectar
+      }
+      if (REDE.tentativas < 5){
+        REDE.tentativas++;
+        const espera = [1000, 2000, 4000, 8000, 16000][REDE.tentativas - 1];
+        dizer("🔄 Reconectando... (tentativa " + REDE.tentativas + "/5)");
+        clearTimeout(REDE.timerReconexao);
+        REDE.timerReconexao = setTimeout(function(){
+          if (JOGO.iniciado && !REDE.ws) conectarRede();
+        }, espera);
+      } else {
+        dizer("Sem conexão com o servidor: modo solo.");
+      }
     };
     ws.onerror = function(){ try{ ws.close(); }catch(e){} };
   }catch(e){
@@ -1059,7 +1123,7 @@ function receberColega(m){
     return;
   }
   if (!c.grupo || c.eqChave !== eqChave){
-    if (c.grupo && c.grupo.parent) c.grupo.parent.remove(c.grupo);
+    if (c.grupo){ if (c.grupo.parent) c.grupo.parent.remove(c.grupo); descartarGrupo(c.grupo); }
     c.grupo = criarLeo({equipado:m.eq || {}, corCamiseta:m.cor, corChapeu:m.corChapeu});
     c.grupo.add(etiqueta(nome));
     c.grupo.position.copy(c.alvo);
@@ -1302,6 +1366,8 @@ function comecarJogo(faseInicial){
   const nome = $("nome").value.trim().slice(0,20);
   JOGO.nome = nome || "Jogador";
   SAVE.nome = JOGO.nome; salvar();
+  REDE.senha = ($("senhaSala") ? $("senhaSala").value : "").trim();
+  REDE.tentativas = 0; REDE.senhaErrada = false; REDE.partidaCheia = false;
   $("telaInicial").style.display = "none";
   JOGO.iniciado = true; JOGO.pausado = false;
   conectarRede();

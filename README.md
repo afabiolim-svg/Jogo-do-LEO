@@ -2,7 +2,7 @@
 
 Jogo de aventura 3D no navegador. Explore as regiões da floresta com o Léo, colete moedas e estrelas douradas, liberte os animais presos nas jaulas e derrote os lobos para desbloquear novas fases!
 
-<p align="center"><img src="cartaz.jpg" width="360" alt="Cartaz do Léo na Floresta com QR Code para jogar"></p>
+<p align="center"><img src="cartaz-v2.jpg" width="360" alt="Cartaz do Léo na Floresta com QR Code para jogar"></p>
 
 ## ▶️ Jogar agora
 
@@ -54,6 +54,18 @@ O multijogador roda pelo servidor local, com todos no **mesmo Wi-Fi** (até 5 jo
 3. O servidor mostra um endereço como `http://192.168.0.10:8080`. Todos os jogadores abrem esse mesmo endereço no celular ou PC.
 
 No modo em rede sincronizam posição, nome, acessórios e chat — e cada jogador só aparece para quem está na mesma fase. Moedas, estrelas, resgates e lobos são de cada jogador.
+
+### 🔒 Senha da sala (opcional)
+
+Por padrão a sala é aberta para qualquer pessoa no Wi-Fi. Para proteger a partida, defina uma senha antes de iniciar o servidor:
+
+```bash
+SENHA_SALA=minhasenha python servidor.py
+```
+
+Quem for entrar precisa digitar a mesma senha no campo "Senha da sala" da tela inicial do jogo. Sem a senha, o servidor recusa a conexão. A senha **não** é gravada em nenhum arquivo — troque-a quando quiser, é só reiniciar o servidor com outra. Se a conexão cair, o jogo tenta reconectar sozinho (até 5 vezes) mantendo nome, fase e acessórios.
+
+Limites de proteção do servidor: no máximo 10 mensagens de chat por minuto e 30 mensagens de posição por segundo por jogador (o excesso é descartado; abuso repetido de chat fecha a conexão).
 
 ## 📁 Arquivos
 
