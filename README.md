@@ -1,8 +1,41 @@
 # 🌲 Léo na Floresta
 
-Jogo multijogador 3D no navegador. Léo se perdeu na mata e a noite vem vindo: junte lenha para acender uma fogueira, construa uma cabana e sobreviva aos lobos que aparecem à noite.
+Jogo de aventura 3D no navegador. Explore as regiões da floresta com o Léo, colete moedas e estrelas douradas, liberte os animais presos nas jaulas e derrote os lobos para desbloquear novas fases!
 
-## Como jogar
+## ▶️ Jogar agora
+
+**https://afabiolim-svg.github.io/Jogo-do-LEO/**
+
+Nesse link o jogo roda em **modo solo**, direto no navegador — sem instalar nada. No celular, jogue na horizontal.
+
+## 🗺️ Fases
+
+Troque de fase pelo menu de mapa. A próxima região desbloqueia ao completar os objetivos da atual (estrelas, resgates e lobos):
+
+- 🌲 **Floresta da Fogueira** — meta: ⭐2 · 🐰2 · 🐺2
+- 🏞️ **Rio Cristalino** — meta: ⭐2 · 🐰2 · 🐺3
+- 🏔️ **Montanha Gelada** — meta: ⭐3 · 🐰3 · 🐺3
+
+## 🎮 O que fazer em cada fase
+
+- 🪙 **Moedas** — 26 por fase, no chão e nas plataformas. Use para comprar acessórios.
+- ⭐ **Estrelas douradas** — 3 escondidas em lugares altos e difíceis de alcançar.
+- 🐰 **Resgates** — 3 jaulas por fase com animais da floresta para libertar (+🪙5 por resgate).
+- 🐺 **Lobos** — derrote atacando ou pulando em cima deles. Ficam mais rápidos a cada fase, e você tem 5 corações de vida.
+- 🎒 **Acessórios** — chapéus, óculos, mochila e capa de herói, compráveis com moedas e equipáveis no Léo. Dá pra trocar a cor da camiseta e do chapéu também.
+- 🔊 **Sons** — efeitos gerados no próprio navegador, com botão 🔊/🔇 na tela que lembra a sua escolha.
+- 💾 **Progresso salvo** — moedas, estrelas, resgates, fases desbloqueadas e acessórios ficam guardados no navegador.
+
+Completar os objetivos de uma fase rende 🪙 20 moedas de bônus.
+
+## ⌨️ Controles
+
+- **Celular:** joystick na tela para mover, botões para pular, atacar e agir; arraste para girar a câmera.
+- **PC:** `WASD`/setas para mover · `Espaço` pular · `E` atacar · `F` ação · arraste o mouse para girar a câmera.
+
+## 👥 Jogar em rede com amigos
+
+O multijogador roda pelo servidor local, com todos no **mesmo Wi-Fi** (até 5 jogadores):
 
 1. Instale a dependência:
 
@@ -16,26 +49,12 @@ Jogo multijogador 3D no navegador. Léo se perdeu na mata e a noite vem vindo: j
    python servidor.py
    ```
 
-3. O servidor mostra um endereço como `http://192.168.0.10:8080`. Todos os jogadores (máximo de 5 por partida) abrem esse mesmo endereço no celular ou PC, conectados no **mesmo Wi-Fi**.
+3. O servidor mostra um endereço como `http://192.168.0.10:8080`. Todos os jogadores abrem esse mesmo endereço no celular ou PC.
 
-> No celular, jogue na horizontal.
+No modo em rede sincronizam posição, nome, acessórios e chat — e cada jogador só aparece para quem está na mesma fase. Moedas, estrelas, resgates e lobos são de cada jogador.
 
-## Controles
+## 📁 Arquivos
 
-- **Mover:** joystick na tela ou `WASD`
-- **Ação:** `F`
-- **Pular:** `Espaço`
-- **Atacar:** `E`, `Enter` ou clique
-- **Comer/beber:** `U`
-- Também há botões na tela para atacar, atirar flecha, pular, pescar, criar itens, personalizar o Léo e conversar no chat.
-
-## Níveis
-
-- **Nível 1:** junte lenha e acenda uma fogueira.
-- **Nível 2:** reúna lenha, cipó e pedra e construa uma cabana.
-- **Nível 3:** depois da cabana, os lobos começam a chegar — apenas à noite. Guarde suprimentos na cabana para ganhar mais vida e afie o machado para causar mais dano.
-
-## Arquivos
-
-- `servidor.py` — servidor multijogador (Python + aiohttp, porta 8080, WebSocket em `/ws`)
 - `index.html` — o jogo completo (Three.js via CDN)
+- `servidor.py` — servidor multijogador (Python + aiohttp, porta 8080, WebSocket em `/ws`)
+- `requirements.txt` — dependência do servidor
